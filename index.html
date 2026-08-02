@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0d0f14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,8 +15,10 @@
     --border:#242b38;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html{background:var(--bg)}
+  html{background:var(--bg); overscroll-behavior:none; -webkit-text-size-adjust:100%; text-size-adjust:100%}
   body{
+    touch-action:manipulation;   /* no double-tap zoom */
+    overscroll-behavior:none;    /* no pull-to-refresh / scroll chaining */
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
     background:radial-gradient(1200px 600px at 50% -10%, #1b2130 0%, var(--bg) 60%) no-repeat;
     background-color:var(--bg);
@@ -1169,6 +1171,18 @@ navRadio.addEventListener('click', () => showSection('radio'));
 navPodcasts.addEventListener('click', () => showSection('podcasts'));
 
 if (localStorage.getItem('kugna.tab') === 'podcasts') showSection('podcasts');
+
+/* ---------- Lock zoom (app-like fixed UI) ---------- */
+// iOS Safari ignores user-scalable=no, so block the pinch gesture directly.
+['gesturestart', 'gesturechange', 'gestureend'].forEach(ev =>
+  document.addEventListener(ev, e => e.preventDefault(), { passive: false })
+);
+// Desktop trackpad / ctrl+wheel zoom
+document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+// Keyboard zoom (⌘/Ctrl + +/-/0)
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '0'].includes(e.key)) e.preventDefault();
+});
 </script>
 </body>
 </html>
