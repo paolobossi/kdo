@@ -112,6 +112,23 @@
   .sheet-item.danger{color:#f87171}
   .sheet-item.add-confirm{background:var(--accent); color:#06210f; font-weight:650; text-align:center}
   .sheet-item.add-confirm:hover{background:var(--accent-2)}
+  /* radio-browser search results */
+  .rb-results{display:flex; flex-direction:column; gap:5px; overflow-y:auto; max-height:46vh; min-height:52px}
+  .rb-msg{padding:20px; text-align:center; color:var(--muted); font-size:14px}
+  .rb-result{
+    display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:9px 11px;
+    border:none; border-radius:12px; background:var(--panel-2); color:var(--text); font:inherit; cursor:pointer; transition:.12s;
+  }
+  .rb-result:hover{background:#252c3a}
+  .rb-cover{
+    width:40px; height:40px; border-radius:9px; flex:none; position:relative; overflow:hidden;
+    display:grid; place-items:center; font-size:13px; font-weight:700; color:var(--accent);
+    background:linear-gradient(135deg,#2a3242,#1a1f2b);
+  }
+  .rb-cover img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#0d0f14}
+  .rb-text{min-width:0; flex:1; display:flex; flex-direction:column; gap:2px}
+  .rb-name{font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .rb-sub{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .sheet-input{
     width:100%; padding:13px 14px; border-radius:12px; border:1px solid var(--border);
     background:var(--bg); color:var(--text); font:inherit; font-size:15px; outline:none; margin-bottom:5px;
@@ -465,18 +482,47 @@ function deleteStation(st){
   renderPills(); buildStations();
 }
 
-// Add a custom radio from a stream URL
-function addCustomStation(url, name){
-  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-  if (!name){ try { name = new URL(url).hostname.replace(/^www\./, ''); } catch(e){ name = 'Custom radio'; } }
-  const type = /\.m3u8(\?|$)/i.test(url) ? 'hls' : 'native';
-  const initials = (name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase()) || 'ST';
-  const st = { id: 'custom-' + Date.now(), name, desc: 'Custom stream', emoji: initials, url, type, cat: 'Custom', custom: true };
+// Persist a custom station and start playing it.
+function saveCustomStation(st){
   customStations.push(st);
   localStorage.setItem('kugna.custom', JSON.stringify(customStations));
   activeCat = 'All';
   renderPills(); buildStations();
   selectStation(st);   // start playing so you can hear it worked
+}
+// Add a plain stream URL (fallback when the query is a URL, not a search).
+function addCustomStation(url, name){
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  if (!name){ try { name = new URL(url).hostname.replace(/^www\./, ''); } catch(e){ name = 'Custom radio'; } }
+  const type = /\.m3u8(\?|$)/i.test(url) ? 'hls' : 'native';
+  const initials = (name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase()) || 'ST';
+  saveCustomStation({ id: 'custom-' + Date.now(), name, desc: 'Custom stream', emoji: initials, url, type, cat: 'Custom', custom: true });
+}
+// Add a station chosen from radio-browser search results (name, cover, url auto-filled).
+function addStationFromResult(res){
+  // Prefer https so the stream isn't mixed-content blocked on the hosted https site.
+  const url = (res.url_resolved || res.url || '').replace(/^http:\/\//i, 'https://');
+  if (!url) return;
+  const type = /\.m3u8(\?|$)/i.test(url) ? 'hls' : 'native';
+  const name = (res.name || '').trim() || (()=>{ try { return new URL(url).hostname; } catch(e){ return 'Radio'; } })();
+  const desc = [res.country, (res.tags || '').split(',').slice(0, 2).map(t => t.trim()).filter(Boolean).join(', ')].filter(Boolean).join(' · ') || 'Radio station';
+  const initials = (name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase()) || 'ST';
+  const img = (res.favicon && /^https?:\/\//i.test(res.favicon)) ? res.favicon : '';
+  saveCustomStation({ id: 'custom-' + Date.now(), name, desc, emoji: initials, url, type, img, cat: 'Custom', custom: true });
+}
+
+// Search the radio-browser.info database (via CORS proxy) by name.
+async function rbSearch(query){
+  const api = 'https://de1.api.radio-browser.info/json/stations/search?limit=25&hidebroken=true&order=votes&reverse=true&name=' + encodeURIComponent(query);
+  for (const p of PROXIES){
+    try {
+      const r = await fetch(p(api));
+      if (!r.ok) continue;
+      const j = await r.json();
+      if (Array.isArray(j)) return j;
+    } catch(e){}
+  }
+  throw new Error('search failed');
 }
 
 function addRadioSheet(){
@@ -485,25 +531,72 @@ function addRadioSheet(){
       <div class="sheet-handle"></div>
       <div class="sheet-head">
         <div class="sheet-title">Add a radio</div>
-        <div class="sheet-sub">Paste a direct stream URL — MP3, AAC, or HLS (.m3u8)</div>
+        <div class="sheet-sub">Search thousands of stations — name auto-fills from radio-browser.info</div>
       </div>
-      <input class="sheet-input" id="addUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://stream-url…">
-      <input class="sheet-input" id="addName" type="text" autocomplete="off" placeholder="Name (optional)">
-      <button class="sheet-item add-confirm" data-a="add">Add radio</button>
+      <input class="sheet-input" id="rbQuery" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search stations…">
+      <div class="rb-results" id="rbResults"></div>
       <button class="sheet-cancel" data-a="cancel">Cancel</button>`;
-    const urlInput = sheet.querySelector('#addUrl');
-    const nameInput = sheet.querySelector('#addName');
-    const doAdd = () => {
-      const url = urlInput.value.trim();
-      if (!url){ urlInput.focus(); return; }
-      addCustomStation(url, nameInput.value.trim());
-      close();
-    };
-    sheet.querySelector('[data-a="add"]').onclick = doAdd;
+    const input = sheet.querySelector('#rbQuery');
+    const results = sheet.querySelector('#rbResults');
     sheet.querySelector('[data-a="cancel"]').onclick = close;
-    urlInput.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); doAdd(); } });
-    nameInput.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); doAdd(); } });
-    setTimeout(() => urlInput.focus(), 60);
+
+    let timer = null, reqId = 0;
+    function msg(text){ results.innerHTML = `<div class="rb-msg">${esc(text)}</div>`; }
+
+    function renderResults(list){
+      results.innerHTML = '';
+      if (!list.length){ msg('No stations found'); return; }
+      list.forEach(res => {
+        const url = res.url_resolved || res.url;
+        if (!url) return;
+        const initials = (res.name || '?').replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'ST';
+        const sub = [res.country, res.bitrate ? res.bitrate + 'k' : '', (res.tags || '').split(',')[0]].filter(Boolean).join(' · ');
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'rb-result';
+        el.innerHTML = `
+          <span class="rb-cover"><span>${initials}</span>${res.favicon && /^https?:\/\//i.test(res.favicon) ? `<img src="${esc(res.favicon)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
+          <span class="rb-text">
+            <span class="rb-name">${esc(res.name || url)}</span>
+            <span class="rb-sub">${esc(sub || 'Radio station')}</span>
+          </span>`;
+        el.addEventListener('click', () => { addStationFromResult(res); close(); });
+        results.appendChild(el);
+      });
+    }
+
+    async function run(q){
+      const my = ++reqId;
+      // If the query is a URL, offer to add it directly.
+      if (/^https?:\/\//i.test(q) || /^[\w-]+\.[\w.-]+\/\S/.test(q)){
+        results.innerHTML = '';
+        const el = document.createElement('button');
+        el.type = 'button'; el.className = 'rb-result';
+        el.innerHTML = `<span class="rb-cover"><span>+</span></span><span class="rb-text"><span class="rb-name">Add this URL</span><span class="rb-sub">${esc(q)}</span></span>`;
+        el.addEventListener('click', () => { addCustomStation(q, ''); close(); });
+        results.appendChild(el);
+        return;
+      }
+      msg('Searching…');
+      try {
+        const list = await rbSearch(q);
+        if (my === reqId) renderResults(list);
+      } catch(e){
+        if (my === reqId) msg('Search unavailable right now');
+      }
+    }
+
+    input.addEventListener('input', () => {
+      const q = input.value.trim();
+      clearTimeout(timer);
+      reqId++;                       // cancel any in-flight render
+      if (q.length < 2){ results.innerHTML = ''; return; }
+      timer = setTimeout(() => run(q), 350);
+    });
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter'){ e.preventDefault(); clearTimeout(timer); const q = input.value.trim(); if (q.length >= 2) run(q); }
+    });
+    setTimeout(() => input.focus(), 60);
   });
 }
 document.getElementById('addBtn').addEventListener('click', addRadioSheet);
