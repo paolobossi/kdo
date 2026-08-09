@@ -403,7 +403,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
       <span>Discover</span>
     </button>
-    <button class="navitem" id="navPodcasts" type="button">
+    <button class="navitem" id="navPodcasts" type="button" hidden>
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 003-3V5a3 3 0 00-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z"/></svg>
       <span>Podcasts</span>
     </button>
@@ -1559,8 +1559,8 @@ navDiscover.addEventListener('click', () => showSection('discover'));
 navPodcasts.addEventListener('click', () => showSection('podcasts'));
 
 const savedTab = localStorage.getItem('kugna.tab');
-if (savedTab === 'podcasts') showSection('podcasts');
-else if (savedTab === 'discover') showSection('discover');
+if (savedTab === 'discover') showSection('discover');
+// Podcasts tab hidden for now — even if a previous visit left it selected, land on Radios.
 
 /* ---------- Lock zoom (app-like fixed UI) ---------- */
 // iOS Safari ignores user-scalable=no, so block the pinch gesture directly.
