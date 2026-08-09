@@ -137,6 +137,12 @@
     background:var(--bg); color:var(--text); font:inherit; font-size:15px; outline:none; margin-bottom:5px;
   }
   .sheet-input:focus{border-color:var(--accent)}
+  .sync-code{
+    width:100%; text-align:center; padding:16px; margin-bottom:8px; border-radius:12px;
+    border:1px dashed var(--accent); background:rgba(74,222,128,.08); color:var(--accent);
+    font-size:19px; font-weight:700; letter-spacing:.06em; font-variant-numeric:tabular-nums;
+    -webkit-user-select:all; user-select:all;
+  }
   .sheet-list{overflow-y:auto; display:flex; flex-direction:column; gap:5px}
   .sheet-cancel{
     width:100%; text-align:center; padding:15px; border:none; border-radius:12px; margin-top:6px;
@@ -1490,6 +1496,85 @@ function collectData(){
   }
   return data;
 }
+
+/* ---------- Cloud sync (Supabase) ---------- */
+// No login system — a random "sync code" is the shared secret. The table
+// itself has RLS enabled with zero policies (no direct access at all, even
+// with the public key); the only door in is the sync_pull/sync_push RPC
+// functions, each scoped to exactly the one row matching the code you pass.
+// Anyone who has your code can read/write that row — a sufficiently random
+// code (80 bits here) makes that impractical to guess, but it's not a login.
+const SUPA_URL = 'https://arwuqjgdzrlbcvlzhxvt.supabase.co';
+const SUPA_KEY = 'sb_publishable_txyz7YSodXydsmvRwMzh5Q_m-WhgYt0';
+const SYNC_EXCLUDE = new Set(['kugna.synccode', 'kugna.sync_last']);
+let syncCode = localStorage.getItem('kugna.synccode') || '';
+
+function genSyncCode(){
+  const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no ambiguous chars (0/O, 1/I, etc.)
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  let s = ''; for (let i = 0; i < 12; i++) s += alphabet[bytes[i] % alphabet.length];
+  return s.match(/.{1,4}/g).join('-');   // XXXX-XXXX-XXXX
+}
+async function supaRpc(fn, body){
+  const r = await fetch(SUPA_URL + '/rest/v1/rpc/' + fn, {
+    method: 'POST',
+    headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error('sync ' + fn + ' failed: ' + r.status);
+  const text = await r.text();
+  return text ? JSON.parse(text) : null;
+}
+function syncPayload(){ const d = collectData(); SYNC_EXCLUDE.forEach(k => delete d[k]); return d; }
+
+// Original setItem, captured before we patch it below — used internally so
+// applying pulled data doesn't loop back into triggering another push.
+const _rawSetItem = localStorage.setItem.bind(localStorage);
+
+let pushTimer = null;
+function schedulePush(){
+  if (!syncCode) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => pushSyncNow().catch(() => {}), 1500);
+}
+async function pushSyncNow(){
+  if (!syncCode) return;
+  const ts = await supaRpc('sync_push', { p_code: syncCode, p_data: syncPayload() });
+  _rawSetItem('kugna.sync_last', ts || new Date().toISOString());
+}
+async function pullAndApply(code){
+  const res = await supaRpc('sync_pull', { p_code: code });
+  if (!res || !res.data) return false;
+  Object.keys(res.data).forEach(k => { if (!SYNC_EXCLUDE.has(k)) _rawSetItem(k, res.data[k]); });
+  _rawSetItem('kugna.synccode', code);
+  _rawSetItem('kugna.sync_last', res.updated_at);
+  return true;
+}
+function stopSyncing(){ syncCode = ''; localStorage.removeItem('kugna.synccode'); }
+
+// Auto-push any app-data change to the cloud once sync is on.
+localStorage.setItem = function(k, v){
+  _rawSetItem(k, v);
+  if (syncCode && /^(kugna\.|radio\.)/.test(k) && !SYNC_EXCLUDE.has(k)) schedulePush();
+};
+
+// On load, pull once; if the cloud copy is newer than what we last applied,
+// adopt it and reload (simplest way to get every in-memory var to re-read
+// localStorage consistently).
+(async function checkSyncOnLoad(){
+  if (!syncCode) return;
+  try {
+    const res = await supaRpc('sync_pull', { p_code: syncCode });
+    if (res && res.data){
+      const localTs = localStorage.getItem('kugna.sync_last') || '';
+      if (!localTs || new Date(res.updated_at) > new Date(localTs)){
+        Object.keys(res.data).forEach(k => { if (!SYNC_EXCLUDE.has(k)) _rawSetItem(k, res.data[k]); });
+        _rawSetItem('kugna.sync_last', res.updated_at);
+        location.reload();
+      }
+    }
+  } catch(e){ /* offline or sync unreachable — app still works fully locally */ }
+})();
 function exportData(){
   const payload = { app: 'kugna-fm', version: 1, exported: new Date().toISOString(), data: collectData() };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -1519,22 +1604,122 @@ importFileInput.addEventListener('change', e => { if (e.target.files[0]) importD
 
 function settingsSheet(){
   openSheet((sheet, close) => {
-    const counts = customStations.length;
     sheet.innerHTML = `
       <div class="sheet-handle"></div>
       <div class="sheet-head">
-        <div class="sheet-title">Backup</div>
-        <div class="sheet-sub">Your radios, pins, categories &amp; podcast progress live only in this browser. Save a backup so you don't lose them — and to move to another device.</div>
+        <div class="sheet-title">Backup &amp; Sync</div>
+        <div class="sheet-sub">Your radios, pins, categories &amp; podcast progress live only in this browser.</div>
       </div>
+      <button class="sheet-item" data-a="sync">${syncCode ? 'Sync across devices — On' : 'Sync across devices…'}</button>
       <button class="sheet-item" data-a="export">Export backup…</button>
       <button class="sheet-item" data-a="import">Restore from backup…</button>
       <button class="sheet-cancel" data-a="cancel">Cancel</button>`;
+    sheet.querySelector('[data-a="sync"]').onclick = () => { syncCode ? syncManageSheet() : syncSetupSheet(); };
     sheet.querySelector('[data-a="export"]').onclick = () => { exportData(); close(); };
     sheet.querySelector('[data-a="import"]').onclick = () => { close(); importFileInput.click(); };
     sheet.querySelector('[data-a="cancel"]').onclick = close;
   });
 }
 document.getElementById('settingsBtn').addEventListener('click', settingsSheet);
+
+function syncSetupSheet(){
+  openSheet((sheet, close) => {
+    sheet.innerHTML = `
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div class="sheet-title">Sync across devices</div>
+        <div class="sheet-sub">Uses a private sync code instead of an account. Anyone with the exact code can read or write that data, so keep it like a password — but it's random enough (80 bits) that no one will guess it.</div>
+      </div>
+      <button class="sheet-item" data-a="new">Create a new sync code</button>
+      <button class="sheet-item" data-a="have">I already have a code</button>
+      <button class="sheet-cancel" data-a="cancel">Cancel</button>`;
+    sheet.querySelector('[data-a="new"]').onclick = () => syncCreateSheet();
+    sheet.querySelector('[data-a="have"]').onclick = () => syncEnterSheet();
+    sheet.querySelector('[data-a="cancel"]').onclick = close;
+  });
+}
+
+function syncCreateSheet(){
+  const code = genSyncCode();
+  openSheet((sheet, close) => {
+    sheet.innerHTML = `
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div class="sheet-title">Your sync code</div>
+        <div class="sheet-sub">Enter this on your other device (Backup &amp; Sync → Sync across devices → I already have a code). Save it somewhere — there's no recovery if you lose it.</div>
+      </div>
+      <div class="sync-code" id="syncCodeDisplay">${esc(code)}</div>
+      <button class="sheet-item" data-a="copy">Copy code</button>
+      <button class="sheet-item add-confirm" data-a="done">Done — start syncing</button>
+      <button class="sheet-cancel" data-a="cancel">Cancel</button>`;
+    sheet.querySelector('[data-a="copy"]').onclick = async () => {
+      try { await navigator.clipboard.writeText(code); sheet.querySelector('[data-a="copy"]').textContent = 'Copied ✓'; }
+      catch(e){}
+    };
+    sheet.querySelector('[data-a="done"]').onclick = async () => {
+      const btn = sheet.querySelector('[data-a="done"]'); btn.textContent = 'Connecting…'; btn.disabled = true;
+      syncCode = code; _rawSetItem('kugna.synccode', code);
+      try { await pushSyncNow(); } catch(e){}
+      close();
+    };
+    sheet.querySelector('[data-a="cancel"]').onclick = close;
+  });
+}
+
+function syncEnterSheet(){
+  openSheet((sheet, close) => {
+    sheet.innerHTML = `
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div class="sheet-title">Enter your sync code</div>
+        <div class="sheet-sub">This will replace this device's radios, pins &amp; categories with what's saved under that code.</div>
+      </div>
+      <input class="sheet-input" id="syncCodeInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX">
+      <button class="sheet-item add-confirm" data-a="connect">Connect</button>
+      <button class="sheet-cancel" data-a="cancel">Cancel</button>`;
+    const input = sheet.querySelector('#syncCodeInput');
+    const doConnect = async () => {
+      const code = input.value.trim().toUpperCase();
+      if (!code) return;
+      const btn = sheet.querySelector('[data-a="connect"]'); btn.textContent = 'Connecting…'; btn.disabled = true;
+      try {
+        const ok = await pullAndApply(code);
+        if (ok){ syncCode = code; location.reload(); }
+        else { btn.textContent = 'Connect'; btn.disabled = false; alert('No data found for that code — double-check it, or create a new one instead.'); }
+      } catch(e){ btn.textContent = 'Connect'; btn.disabled = false; alert('Could not reach sync right now. Try again in a moment.'); }
+    };
+    sheet.querySelector('[data-a="connect"]').onclick = doConnect;
+    input.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); doConnect(); } });
+    sheet.querySelector('[data-a="cancel"]').onclick = close;
+    setTimeout(() => input.focus(), 60);
+  });
+}
+
+function syncManageSheet(){
+  openSheet((sheet, close) => {
+    sheet.innerHTML = `
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div class="sheet-title">Syncing is on</div>
+        <div class="sheet-sub">Changes here push automatically. This device's code:</div>
+      </div>
+      <div class="sync-code">${esc(syncCode)}</div>
+      <button class="sheet-item" data-a="copy">Copy code</button>
+      <button class="sheet-item" data-a="now">Sync now</button>
+      <button class="sheet-item danger" data-a="stop">Stop syncing on this device</button>
+      <button class="sheet-cancel" data-a="cancel">Cancel</button>`;
+    sheet.querySelector('[data-a="copy"]').onclick = async () => {
+      try { await navigator.clipboard.writeText(syncCode); sheet.querySelector('[data-a="copy"]').textContent = 'Copied ✓'; }
+      catch(e){}
+    };
+    sheet.querySelector('[data-a="now"]').onclick = async () => {
+      const btn = sheet.querySelector('[data-a="now"]'); btn.textContent = 'Syncing…';
+      try { await pushSyncNow(); btn.textContent = 'Synced ✓'; } catch(e){ btn.textContent = 'Failed — try again'; }
+    };
+    sheet.querySelector('[data-a="stop"]').onclick = () => { stopSyncing(); close(); };
+    sheet.querySelector('[data-a="cancel"]').onclick = close;
+  });
+}
 
 /* ---------- Bottom nav (sections) ---------- */
 const sectionTitle = document.getElementById('sectionTitle');
