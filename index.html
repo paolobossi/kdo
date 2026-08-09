@@ -181,7 +181,7 @@
   .np-cover.show{display:block}
   .np{flex:1; min-width:0}
   .np .name{font-size:14px}
-  .np .status{font-size:12px; color:var(--muted)}
+  .np .status{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .np .status.live{color:var(--accent)}
   .play-btn{
     width:52px; height:52px; border-radius:50%; border:none; flex:none;
@@ -267,6 +267,76 @@
   .pod-msg{padding:28px 16px; text-align:center; color:var(--muted); font-size:14px; line-height:1.5}
   .pod-msg button{margin-top:12px; padding:8px 16px; border:1px solid var(--border); border-radius:9px;
     background:var(--panel-2); color:var(--text); font:inherit; font-size:13px; cursor:pointer}
+
+  /* Pin + drag */
+  .pin-ic{flex:none; color:var(--accent); display:none; place-items:center}
+  .station.pinned .pin-ic{display:grid}
+  .pin-ic svg{width:14px; height:14px}
+  .station.dragging{opacity:.85; border-color:var(--accent); box-shadow:0 12px 30px rgba(0,0,0,.5); cursor:grabbing; touch-action:none}
+  .stations.reordering .station{transition:transform .18s ease}
+  .np, .np-cover{cursor:pointer}
+
+  /* Full-screen player (Spotify-style) */
+  .full-player{
+    position:fixed; inset:0; z-index:150;
+    background:linear-gradient(180deg,#20283a 0%, var(--bg) 60%);
+    display:flex; flex-direction:column; align-items:center;
+    padding:calc(12px + env(safe-area-inset-top)) 22px calc(30px + env(safe-area-inset-bottom));
+    transform:translateY(100%); transition:transform .34s cubic-bezier(.32,.72,0,1);
+    pointer-events:none;
+  }
+  .full-player.open{transform:translateY(0); pointer-events:auto}
+  .fp-top{width:100%; max-width:520px; display:flex; align-items:center; justify-content:center; position:relative; flex:none}
+  .fp-down{position:absolute; left:-6px; background:none; border:none; color:var(--text); cursor:pointer; padding:8px; display:grid; place-items:center}
+  .fp-label{font-size:11px; color:var(--muted); font-weight:700; letter-spacing:.08em; text-transform:uppercase}
+  .fp-cover-wrap{flex:1; display:grid; place-items:center; width:100%; min-height:0; padding:16px 0}
+  .fp-cover{
+    width:min(72vw,320px); aspect-ratio:1; border-radius:20px; overflow:hidden;
+    background:linear-gradient(135deg,#2a3242,#1a1f2b) center/cover no-repeat;
+    box-shadow:0 24px 64px rgba(0,0,0,.55); display:grid; place-items:center;
+  }
+  .fp-fallback{font-size:72px}
+  .fp-bottom{width:100%; max-width:520px; flex:none}
+  .fp-name{font-size:22px; font-weight:700; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .fp-track{font-size:15px; color:var(--muted); margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:20px}
+  .fp-seek{display:flex; align-items:center; gap:10px; margin-top:22px}
+  .fp-seek[hidden]{display:none}
+  .fp-seek .t{font-size:11px; color:var(--muted); width:40px; text-align:center; flex:none; font-variant-numeric:tabular-nums}
+  .fp-seek input[type=range]{flex:1}
+  .fp-controls{display:flex; align-items:center; justify-content:center; margin-top:26px}
+  .fp-play{
+    width:72px; height:72px; border-radius:50%; border:none; cursor:pointer;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#06210f; font-size:26px;
+    display:grid; place-items:center; box-shadow:0 8px 28px rgba(74,222,128,.3);
+  }
+  .fp-play:active{transform:scale(.96)}
+
+  /* Discover */
+  .disc-search{
+    width:100%; padding:12px 15px; border-radius:12px; border:1px solid var(--border);
+    background:var(--panel); color:var(--text); font:inherit; font-size:15px; outline:none; margin-bottom:16px;
+  }
+  .disc-search:focus{border-color:var(--accent)}
+  .disc-results{display:flex; flex-direction:column; gap:10px}
+  .disc-result{
+    display:flex; align-items:center; gap:14px; padding:12px 14px;
+    background:var(--panel); border:1px solid var(--border); border-radius:16px;
+  }
+  .disc-cover{
+    width:46px; height:46px; border-radius:12px; flex:none; position:relative; overflow:hidden;
+    display:grid; place-items:center; font-size:15px; font-weight:700; color:var(--accent);
+    background:linear-gradient(135deg,#2a3242,#1a1f2b);
+  }
+  .disc-cover img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#0d0f14}
+  .disc-meta{flex:1; min-width:0}
+  .disc-name{font-size:15px; font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .disc-sub{font-size:12.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px}
+  .disc-follow{
+    flex:none; padding:8px 14px; border-radius:999px; border:1px solid var(--accent); cursor:pointer;
+    background:transparent; color:var(--accent); font:inherit; font-size:13px; font-weight:650; transition:.15s;
+  }
+  .disc-follow:hover{background:rgba(74,222,128,.12)}
+  .disc-follow.following{background:var(--accent); color:#06210f}
 </style>
 </head>
 <body>
@@ -290,6 +360,11 @@
         <div class="pod-head" id="podHead"></div>
         <div class="episodes" id="episodes"></div>
       </div>
+    </div>
+
+    <div id="discoverView" hidden>
+      <input class="disc-search" id="discQuery" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search all stations…">
+      <div class="disc-results" id="discResults"></div>
     </div>
   </div>
 
@@ -318,11 +393,39 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><path d="M8.1 8.1a5.5 5.5 0 000 7.8M15.9 8.1a5.5 5.5 0 010 7.8M5.3 5.3a9.5 9.5 0 000 13.4M18.7 5.3a9.5 9.5 0 010 13.4"/></svg>
       <span>Radios</span>
     </button>
+    <button class="navitem" id="navDiscover" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
+      <span>Discover</span>
+    </button>
     <button class="navitem" id="navPodcasts" type="button">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 003-3V5a3 3 0 00-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z"/></svg>
       <span>Podcasts</span>
     </button>
   </nav>
+  </div>
+
+  <div class="full-player" id="fullPlayer">
+    <div class="fp-top">
+      <button class="fp-down" id="fpDown" type="button" aria-label="Collapse">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <span class="fp-label" id="fpLabel">Now playing</span>
+    </div>
+    <div class="fp-cover-wrap">
+      <div class="fp-cover" id="fpCover"><span class="fp-fallback" id="fpFallback">📻</span></div>
+    </div>
+    <div class="fp-bottom">
+      <div class="fp-name" id="fpName">—</div>
+      <div class="fp-track" id="fpTrack"></div>
+      <div class="fp-seek" id="fpSeek" hidden>
+        <span class="t" id="fpCur">0:00</span>
+        <input type="range" id="fpSeekBar" min="0" max="1000" value="0" aria-label="Seek">
+        <span class="t" id="fpDur">0:00</span>
+      </div>
+      <div class="fp-controls">
+        <button class="fp-play" id="fpPlay" type="button">▶</button>
+      </div>
+    </div>
   </div>
 
   <audio id="audio"></audio>
@@ -414,12 +517,35 @@ const DEFAULT_CATS = {
 const catOverrides = JSON.parse(localStorage.getItem('kugna.cats') || '{}');
 const deletedIds = new Set(JSON.parse(localStorage.getItem('kugna.deleted') || '[]'));
 let customStations = JSON.parse(localStorage.getItem('kugna.custom') || '[]');
+const pinnedIds = new Set(JSON.parse(localStorage.getItem('kugna.pinned') || '[]'));
+let stationOrder = JSON.parse(localStorage.getItem('kugna.order') || '[]');   // manual drag order (ids)
 let activeCat = 'All';
 const pillsEl = document.getElementById('pills');
 
 function allStations(){ return [...STATIONS, ...customStations]; }
 function catOf(st){ return catOverrides[st.id] || st.cat || DEFAULT_CATS[st.id] || 'Uncategorized'; }
-function liveStations(){ return allStations().filter(st => !deletedIds.has(st.id)); }
+function orderKey(id){ const i = stationOrder.indexOf(id); return i === -1 ? 1e6 : i; }
+function liveStations(){
+  const list = allStations().filter(st => !deletedIds.has(st.id));
+  // pinned first, then manual drag order, then default (stable for ties)
+  return list.map((st, i) => [st, i]).sort((a, b) => {
+    const pa = pinnedIds.has(a[0].id), pb = pinnedIds.has(b[0].id);
+    if (pa !== pb) return pa ? -1 : 1;
+    const oa = orderKey(a[0].id), ob = orderKey(b[0].id);
+    if (oa !== ob) return oa - ob;
+    return a[1] - b[1];
+  }).map(x => x[0]);
+}
+function savePinned(){ localStorage.setItem('kugna.pinned', JSON.stringify([...pinnedIds])); }
+function saveOrder(){ localStorage.setItem('kugna.order', JSON.stringify(stationOrder)); }
+function togglePin(st){
+  if (pinnedIds.has(st.id)) pinnedIds.delete(st.id);
+  else { pinnedIds.add(st.id); stationOrder = [st.id, ...stationOrder.filter(x => x !== st.id)]; saveOrder(); }
+  savePinned();
+  renderPills(); buildStations();
+}
+// TuneIn station id (sXXXXX) parsed from the logo URL, for now-playing metadata.
+function sidOf(st){ const m = st.img && String(st.img).match(/(s\d{3,})/); return m ? m[1] : ''; }
 function allCategories(){
   const out = [];
   liveStations().forEach(st => { const c = catOf(st); if (!out.includes(c)) out.push(c); });
@@ -484,13 +610,17 @@ function deleteStation(st){
   renderPills(); buildStations();
 }
 
-// Persist a custom station and start playing it.
-function saveCustomStation(st){
+// Persist a custom station (optionally start playing it).
+function saveCustomStation(st, play = true){
   customStations.push(st);
   localStorage.setItem('kugna.custom', JSON.stringify(customStations));
-  activeCat = 'All';
-  renderPills(); buildStations();
-  selectStation(st);   // start playing so you can hear it worked
+  if (play){
+    activeCat = 'All';
+    renderPills(); buildStations();
+    selectStation(st);   // start playing so you can hear it worked
+  } else {
+    renderPills(); buildStations();
+  }
 }
 // Add a plain stream URL (fallback when the query is a URL, not a search).
 function addCustomStation(url, name){
@@ -501,7 +631,7 @@ function addCustomStation(url, name){
   saveCustomStation({ id: 'custom-' + Date.now(), name, desc: 'Custom stream', emoji: initials, url, type, cat: 'Custom', custom: true });
 }
 // Add a station chosen from radio-browser search results (name, cover, url auto-filled).
-function addStationFromResult(res){
+function addStationFromResult(res, play = true){
   // Prefer https so the stream isn't mixed-content blocked on the hosted https site.
   const url = (res.url_resolved || res.url || '').replace(/^http:\/\//i, 'https://');
   if (!url) return;
@@ -510,7 +640,7 @@ function addStationFromResult(res){
   const desc = [res.country, (res.tags || '').split(',').slice(0, 2).map(t => t.trim()).filter(Boolean).join(', ')].filter(Boolean).join(' · ') || 'Radio station';
   const initials = (name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase()) || 'ST';
   const img = (res.favicon && /^https?:\/\//i.test(res.favicon)) ? res.favicon : '';
-  saveCustomStation({ id: 'custom-' + Date.now(), name, desc, emoji: initials, url, type, img, cat: 'Custom', custom: true });
+  saveCustomStation({ id: 'custom-' + Date.now(), name, desc, emoji: initials, url, type, img, cat: 'Custom', custom: true }, play);
 }
 
 // Search the radio-browser.info database (via CORS proxy) by name.
@@ -612,9 +742,11 @@ function stationSheet(st){
         <div class="sheet-title">${esc(st.name)}</div>
         <div class="sheet-sub">${esc(catOf(st))}</div>
       </div>
+      <button class="sheet-item" data-a="pin">${pinnedIds.has(st.id) ? 'Unpin from top' : 'Pin to top'}</button>
       <button class="sheet-item" data-a="cat">Add to category</button>
       <button class="sheet-item danger" data-a="del">Delete radio</button>
       <button class="sheet-cancel" data-a="cancel">Cancel</button>`;
+    sheet.querySelector('[data-a="pin"]').onclick = () => { togglePin(st); close(); };
     sheet.querySelector('[data-a="cat"]').onclick = () => categorySheet(st);
     sheet.querySelector('[data-a="del"]').onclick = () => confirmDeleteSheet(st);
     sheet.querySelector('[data-a="cancel"]').onclick = close;
@@ -683,24 +815,76 @@ function buildStations(){
     el.setAttribute('role', 'button');
     el.tabIndex = 0;
     if (st.type === 'unavailable') el.classList.add('unavailable');
+    if (pinnedIds.has(st.id)) el.classList.add('pinned');
     el.innerHTML = `
       <div class="thumb"><span>${st.emoji}</span>${st.img ? `<img src="${st.img}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div>
       <div class="meta">
         <div class="name">${esc(st.name)}${st.tag ? ` <span class="tag">${esc(st.tag)}</span>` : ''}</div>
         <div class="desc">${esc(st.desc)}</div>
       </div>
+      <span class="pin-ic" aria-label="Pinned"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 4v6l3 3v2h-4v5l-1 1-1-1v-5H6v-2l3-3V4H8V2h8v2z"/></svg></span>
       <div class="bars"><span></span><span></span><span></span></div>
       <button class="kebab" type="button" aria-label="Options">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
       </button>`;
-    el.addEventListener('click', e => { if (e.target.closest('.kebab')) return; selectStation(st); });
+    el.addEventListener('click', e => { if (e.target.closest('.kebab') || Date.now() - dragEndedAt < 300) return; selectStation(st); });
     el.addEventListener('keydown', e => {
       if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('.kebab')){ e.preventDefault(); selectStation(st); }
     });
     el.querySelector('.kebab').addEventListener('click', e => { e.stopPropagation(); stationSheet(st); });
+    enableRowDrag(el);
     stationsEl.appendChild(el);
   });
   refreshActive();
+}
+
+/* Long-press drag to reorder the station list. */
+let dragEndedAt = 0;
+function enableRowDrag(el){
+  el.addEventListener('pointerdown', e => {
+    if (e.target.closest('.kebab')) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const startY = e.clientY, startX = e.clientX;
+    let holdTimer = setTimeout(begin, 260);
+    let active = false;
+    const move = ev => {
+      if (!active){
+        if (Math.abs(ev.clientY - startY) > 8 || Math.abs(ev.clientX - startX) > 10){ clearTimeout(holdTimer); done(); }
+        return;
+      }
+      ev.preventDefault();
+      const rows = [...stationsEl.querySelectorAll('.station:not(.dragging)')];
+      const after = rows.find(r => { const b = r.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2; });
+      if (after) stationsEl.insertBefore(el, after); else stationsEl.appendChild(el);
+    };
+    const up = () => {
+      clearTimeout(holdTimer);
+      if (active){ el.classList.remove('dragging'); stationsEl.classList.remove('reordering'); commitOrder(); dragEndedAt = Date.now(); }
+      done();
+    };
+    function begin(){
+      active = true;
+      el.classList.add('dragging');
+      stationsEl.classList.add('reordering');
+      try { el.setPointerCapture(e.pointerId); } catch(_){}
+      if (navigator.vibrate) navigator.vibrate(12);
+    }
+    function done(){
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', up);
+    }
+    document.addEventListener('pointermove', move, { passive: false });
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', up);
+  });
+}
+function commitOrder(){
+  const visible = [...stationsEl.querySelectorAll('.station')].map(r => r.dataset.id);
+  const rest = liveStations().map(s => s.id).filter(id => !visible.includes(id));
+  stationOrder = [...visible, ...rest];
+  saveOrder();
+  buildStations();
 }
 
 renderPills();
@@ -759,7 +943,9 @@ function selectStation(st){
     setStatus('Geo-restricted — unavailable');
     playBtn.disabled = true;
     audio.pause();
+    stopNpPoll();
     refreshActive();
+    updateFullPlayer();
     return;
   }
   if (loaded && current && current.id === st.id){
@@ -775,6 +961,8 @@ function selectStation(st){
   loaded = true;
   playBtn.disabled = false;
   refreshActive();
+  startNpPoll();       // fetch the current show/track
+  updateFullPlayer();
   localStorage.setItem('radio.last', st.id);
 }
 
@@ -811,10 +999,11 @@ function skip(dir){
 audio.addEventListener('playing', () => {
   playBtn.textContent='❚❚';
   if (mode === 'podcast') setStatus(currentEp && currentEp.date ? currentEp.date : 'Playing');
-  else setStatus('● Live', true);
+  else setStatus(nowPlaying || '● Live', true);
   refreshActive();
+  updateFullPlayer();
 });
-audio.addEventListener('pause',   () => { playBtn.textContent='▶'; setStatus('Paused'); saveCurrentPos(); refreshActive(); });
+audio.addEventListener('pause',   () => { playBtn.textContent='▶'; setStatus('Paused'); saveCurrentPos(); refreshActive(); updateFullPlayer(); });
 audio.addEventListener('waiting', () => setStatus('Buffering…'));
 audio.addEventListener('error',   () => { if (mode === 'podcast' ? currentEp : current) setStatus(mode === 'podcast' ? 'Playback error' : 'Stream unavailable'); });
 audio.addEventListener('ended',   () => {
@@ -832,9 +1021,10 @@ function fmtTime(sec){ if(!isFinite(sec)||sec<0) return '0:00'; const m=Math.flo
 audio.addEventListener('timeupdate', () => {
   if (mode !== 'podcast' || seeking) return;
   const d = audio.duration || 0;
-  seekBar.value = d ? (audio.currentTime / d * 1000) : 0;
-  curTimeEl.textContent = fmtTime(audio.currentTime);
-  durTimeEl.textContent = d ? fmtTime(d) : '0:00';
+  const frac = d ? (audio.currentTime / d * 1000) : 0;
+  seekBar.value = frac; fpSeekBar.value = frac;
+  curTimeEl.textContent = fpCur.textContent = fmtTime(audio.currentTime);
+  durTimeEl.textContent = fpDur.textContent = d ? fmtTime(d) : '0:00';
   const now = Date.now();
   if (now - lastPosSave > 5000){ saveCurrentPos(); lastPosSave = now; }
 });
@@ -1122,6 +1312,7 @@ function playEpisode(ep){
   }
   // Save the outgoing episode's position before switching.
   saveCurrentPos();
+  stopNpPoll();
   mode = 'podcast';
   currentEp = ep;
   if (hls){ hls.destroy(); hls = null; }
@@ -1141,6 +1332,7 @@ function playEpisode(ep){
   }
   audio.play().catch(()=>{});
   refreshActive();
+  updateFullPlayer();
 }
 
 // Persist the current episode's playback position (skip if finished/near end).
@@ -1152,25 +1344,159 @@ function saveCurrentPos(){
   }
 }
 
+/* ---------- Now playing (current show/track via TuneIn) ---------- */
+let nowPlaying = '';
+let npTimer = null;
+async function fetchNowPlaying(sid){
+  try {
+    const r = await fetch(PROXIES[0]('https://opml.radiotime.com/Describe.ashx?id=' + sid + '&c=nowplaying&render=json'));
+    const j = JSON.parse(await r.text());
+    const b = j && j.body;          // body[0] = station, body[1] = current track/show
+    if (Array.isArray(b) && b[1] && b[1].text) return b[1].text.trim();
+  } catch(e){}
+  return '';
+}
+function stopNpPoll(){ if (npTimer){ clearInterval(npTimer); npTimer = null; } nowPlaying = ''; }
+function startNpPoll(){
+  stopNpPoll();
+  const st = current, sid = st ? sidOf(st) : '';
+  if (!sid){ updateNowPlayingUI(); return; }
+  const tick = async () => {
+    const t = await fetchNowPlaying(sid);
+    if (mode === 'radio' && current === st){ nowPlaying = t; updateNowPlayingUI(); }
+  };
+  tick();
+  npTimer = setInterval(tick, 30000);
+}
+function updateNowPlayingUI(){
+  if (mode === 'radio' && current && !audio.paused) setStatus(nowPlaying || '● Live', true);
+  updateFullPlayer();
+}
+
+/* ---------- Full-screen player (Spotify-style) ---------- */
+const fullPlayer = document.getElementById('fullPlayer');
+const fpCover = document.getElementById('fpCover');
+const fpFallback = document.getElementById('fpFallback');
+const fpName = document.getElementById('fpName');
+const fpTrack = document.getElementById('fpTrack');
+const fpLabel = document.getElementById('fpLabel');
+const fpPlay = document.getElementById('fpPlay');
+const fpSeek = document.getElementById('fpSeek');
+const fpSeekBar = document.getElementById('fpSeekBar');
+const fpCur = document.getElementById('fpCur');
+const fpDur = document.getElementById('fpDur');
+
+function updateFullPlayer(){
+  const isPod = mode === 'podcast';
+  const img = isPod ? (currentEp && currentEp.img) : (current && current.img);
+  if (img){ fpCover.style.backgroundImage = `url("${img}")`; fpFallback.style.display = 'none'; }
+  else { fpCover.style.backgroundImage = ''; fpFallback.style.display = ''; fpFallback.textContent = isPod ? '🎙️' : '📻'; }
+  fpName.textContent = (isPod ? (currentEp && currentEp.title) : (current && current.name)) || '—';
+  fpLabel.textContent = isPod ? 'Podcast' : 'Radio';
+  if (isPod){ fpTrack.textContent = currentEp ? [currentEp.date, currentEp.duration].filter(Boolean).join(' · ') : ''; fpSeek.hidden = false; }
+  else { fpTrack.textContent = nowPlaying || (audio.paused ? '' : 'Live'); fpSeek.hidden = true; }
+  fpPlay.textContent = audio.paused ? '▶' : '❚❚';
+}
+function openFullPlayer(){ if (!current && !currentEp) return; updateFullPlayer(); fullPlayer.classList.add('open'); }
+function closeFullPlayer(){ fullPlayer.classList.remove('open'); }
+document.getElementById('fpDown').addEventListener('click', closeFullPlayer);
+fpPlay.addEventListener('click', () => playBtn.click());
+document.querySelector('.np').addEventListener('click', openFullPlayer);
+npCover.addEventListener('click', openFullPlayer);
+fpSeekBar.addEventListener('input', () => { seeking = true; if (audio.duration) fpCur.textContent = fmtTime(fpSeekBar.value / 1000 * audio.duration); });
+fpSeekBar.addEventListener('change', () => { if (audio.duration) audio.currentTime = fpSeekBar.value / 1000 * audio.duration; seeking = false; });
+// swipe down to close
+(function(){
+  let sy = 0, active = false;
+  fullPlayer.addEventListener('pointerdown', e => { if (e.target.closest('input,button')) return; sy = e.clientY; active = true; });
+  fullPlayer.addEventListener('pointermove', e => { if (!active) return; const dy = e.clientY - sy; if (dy > 0) fullPlayer.style.transform = 'translateY(' + dy + 'px)'; });
+  const end = e => { if (!active) return; active = false; const dy = (e.clientY || 0) - sy; fullPlayer.style.transform = ''; if (dy > 110) closeFullPlayer(); };
+  fullPlayer.addEventListener('pointerup', end);
+  fullPlayer.addEventListener('pointercancel', () => { active = false; fullPlayer.style.transform = ''; });
+})();
+
+/* ---------- Discover (global search + follow) ---------- */
+const discQuery = document.getElementById('discQuery');
+const discResults = document.getElementById('discResults');
+let discTimer = null, discReq = 0, discLoaded = false;
+function followUrl(res){ return (res.url_resolved || res.url || '').replace(/^http:\/\//i, 'https://'); }
+function isFollowed(res){ const u = followUrl(res); return customStations.some(s => s.url === u); }
+function toggleFollow(res, btn){
+  const u = followUrl(res);
+  const existing = customStations.find(s => s.url === u);
+  if (existing){ customStations = customStations.filter(s => s.id !== existing.id); localStorage.setItem('kugna.custom', JSON.stringify(customStations)); renderPills(); buildStations(); }
+  else { addStationFromResult(res, false); }   // add to My Radios without playing
+  const now = isFollowed(res);
+  btn.classList.toggle('following', now);
+  btn.textContent = now ? 'Following' : 'Follow';
+}
+function renderDiscover(list){
+  discResults.innerHTML = '';
+  if (!list.length){ discResults.innerHTML = '<div class="pod-msg">No stations found</div>'; return; }
+  list.forEach(res => {
+    const url = res.url_resolved || res.url; if (!url) return;
+    const initials = (res.name || '?').replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'ST';
+    const sub = [res.country, res.bitrate ? res.bitrate + 'k' : '', (res.tags || '').split(',')[0]].filter(Boolean).join(' · ');
+    const followed = isFollowed(res);
+    const el = document.createElement('div');
+    el.className = 'disc-result';
+    el.innerHTML = `
+      <span class="disc-cover"><span>${initials}</span>${res.favicon && /^https?:\/\//i.test(res.favicon) ? `<img src="${esc(res.favicon)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
+      <span class="disc-meta"><span class="disc-name">${esc(res.name || url)}</span><span class="disc-sub">${esc(sub || 'Radio station')}</span></span>
+      <button class="disc-follow${followed ? ' following' : ''}" type="button">${followed ? 'Following' : 'Follow'}</button>`;
+    el.querySelector('.disc-follow').addEventListener('click', e => { e.stopPropagation(); toggleFollow(res, e.currentTarget); });
+    discResults.appendChild(el);
+  });
+}
+async function rbTop(){
+  const api = 'https://de1.api.radio-browser.info/json/stations/topvote?limit=30&hidebroken=true';
+  for (const p of PROXIES){ try { const r = await fetch(p(api)); if (r.ok){ const j = await r.json(); if (Array.isArray(j)) return j; } } catch(e){} }
+  throw new Error('top failed');
+}
+async function discRun(q){
+  const my = ++discReq;
+  discResults.innerHTML = '<div class="pod-msg">Searching…</div>';
+  try { const list = await rbSearch(q); if (my === discReq) renderDiscover(list); }
+  catch(e){ if (my === discReq) discResults.innerHTML = '<div class="pod-msg">Search unavailable right now</div>'; }
+}
+async function discPopular(){
+  const my = ++discReq;
+  discResults.innerHTML = '<div class="pod-msg">Loading popular stations…</div>';
+  try { const list = await rbTop(); if (my === discReq) renderDiscover(list); }
+  catch(e){ if (my === discReq) discResults.innerHTML = '<div class="pod-msg">Couldn’t load stations</div>'; }
+}
+discQuery.addEventListener('input', () => {
+  const q = discQuery.value.trim();
+  clearTimeout(discTimer); discReq++;
+  if (q.length < 2){ discPopular(); return; }
+  discTimer = setTimeout(() => discRun(q), 350);
+});
+
 /* ---------- Bottom nav (sections) ---------- */
 const sectionTitle = document.getElementById('sectionTitle');
 const navRadio = document.getElementById('navRadio');
 const navPodcasts = document.getElementById('navPodcasts');
+const navDiscover = document.getElementById('navDiscover');
 function showSection(sec){
-  const isPod = sec === 'podcasts';
-  document.getElementById('radioView').hidden = isPod;
-  document.getElementById('podcastView').hidden = !isPod;
-  navRadio.classList.toggle('active', !isPod);
-  navPodcasts.classList.toggle('active', isPod);
-  document.getElementById('addBtn').hidden = isPod;
-  sectionTitle.textContent = isPod ? 'Podcasts' : 'Radios';
+  document.getElementById('radioView').hidden = sec !== 'radio';
+  document.getElementById('podcastView').hidden = sec !== 'podcasts';
+  document.getElementById('discoverView').hidden = sec !== 'discover';
+  navRadio.classList.toggle('active', sec === 'radio');
+  navDiscover.classList.toggle('active', sec === 'discover');
+  navPodcasts.classList.toggle('active', sec === 'podcasts');
+  document.getElementById('addBtn').hidden = sec !== 'radio';
+  sectionTitle.textContent = sec === 'podcasts' ? 'Podcasts' : sec === 'discover' ? 'Discover' : 'Radios';
   localStorage.setItem('kugna.tab', sec);
-  if (isPod){ renderPodcastList(); showPodcastList(); }
+  if (sec === 'podcasts'){ renderPodcastList(); showPodcastList(); }
+  if (sec === 'discover' && !discLoaded){ discLoaded = true; discPopular(); }
 }
 navRadio.addEventListener('click', () => showSection('radio'));
+navDiscover.addEventListener('click', () => showSection('discover'));
 navPodcasts.addEventListener('click', () => showSection('podcasts'));
 
-if (localStorage.getItem('kugna.tab') === 'podcasts') showSection('podcasts');
+const savedTab = localStorage.getItem('kugna.tab');
+if (savedTab === 'podcasts') showSection('podcasts');
+else if (savedTab === 'discover') showSection('discover');
 
 /* ---------- Lock zoom (app-like fixed UI) ---------- */
 // iOS Safari ignores user-scalable=no, so block the pinch gesture directly.
