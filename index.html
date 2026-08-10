@@ -116,23 +116,6 @@
   .sheet-item.danger{color:#f87171}
   .sheet-item.add-confirm{background:var(--accent); color:#06210f; font-weight:650; text-align:center}
   .sheet-item.add-confirm:hover{background:var(--accent-2)}
-  /* radio-browser search results (Add-radio sheet) */
-  .rb-results{display:flex; flex-direction:column; gap:5px; overflow-y:auto; max-height:46vh; min-height:52px}
-  .rb-msg{padding:20px; text-align:center; color:var(--muted); font-size:14px}
-  .rb-result{
-    display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:9px 11px;
-    border:none; border-radius:12px; background:var(--panel-2); color:var(--text); font:inherit; cursor:pointer; transition:.12s;
-  }
-  .rb-result:hover{background:#252c3a}
-  .rb-cover{
-    width:40px; height:40px; border-radius:9px; flex:none; position:relative; overflow:hidden;
-    display:grid; place-items:center; font-size:13px; font-weight:700; color:var(--accent);
-    background:linear-gradient(135deg,#2a3242,#1a1f2b);
-  }
-  .rb-cover img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#0d0f14}
-  .rb-text{min-width:0; flex:1; display:flex; flex-direction:column; gap:2px}
-  .rb-name{font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-  .rb-sub{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .sheet-input{
     width:100%; padding:13px 14px; border-radius:12px; border:1px solid var(--border);
     background:var(--bg); color:var(--text); font:inherit; font-size:15px; outline:none; margin-bottom:5px;
@@ -232,13 +215,31 @@
   .fp-bottom{width:100%; max-width:520px; flex:none}
   .fp-name{font-size:22px; font-weight:700; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .fp-track{font-size:15px; color:var(--muted); margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:20px}
-  .fp-controls{display:flex; align-items:center; justify-content:center; margin-top:26px}
+  .fp-controls{display:flex; align-items:center; justify-content:center; gap:28px; margin-top:26px}
+  .fp-skip{
+    width:44px; height:44px; border-radius:50%; border:none; cursor:pointer;
+    background:none; color:var(--text); display:grid; place-items:center; transition:.15s;
+  }
+  .fp-skip:hover{background:rgba(255,255,255,.08)}
+  .fp-skip:active{transform:scale(.92)}
   .fp-play{
     width:72px; height:72px; border-radius:50%; border:none; cursor:pointer;
     background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#06210f; font-size:26px;
     display:grid; place-items:center; box-shadow:0 8px 28px rgba(74,222,128,.3);
   }
   .fp-play:active{transform:scale(.96)}
+  .fp-heart{position:absolute; right:-6px; background:none; border:none; color:var(--text); cursor:pointer; padding:8px; display:grid; place-items:center}
+  .fp-heart svg{width:24px; height:24px}
+  .fp-heart.following{color:var(--accent)}
+
+  /* Heart follow toggle (Discover rows + full player) */
+  .heart-btn{
+    flex:none; width:36px; height:36px; border-radius:50%; border:none; cursor:pointer;
+    background:transparent; color:var(--muted); display:grid; place-items:center; transition:.15s;
+  }
+  .heart-btn:hover{background:var(--panel-2); color:var(--text)}
+  .heart-btn svg{width:19px; height:19px}
+  .heart-btn.following{color:var(--accent)}
 
   /* Discover */
   .disc-search{
@@ -246,18 +247,18 @@
     background:var(--panel); color:var(--text); font:inherit; font-size:15px; outline:none; margin-bottom:16px;
   }
   .disc-search:focus{border-color:var(--accent)}
+  .disc-chips{
+    display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; margin-bottom:6px;
+    scrollbar-width:none; -webkit-overflow-scrolling:touch;
+  }
+  .disc-chips::-webkit-scrollbar{display:none}
   .disc-results{display:flex; flex-direction:column; gap:10px}
   .disc-result{
     display:flex; align-items:center; gap:14px; padding:14px 16px;
     background:var(--panel); border:1px solid var(--border); border-radius:16px;
+    cursor:pointer; transition:.15s border-color,.15s background;
   }
-  .disc-follow{
-    flex:none; padding:8px 14px; border-radius:999px; border:1px solid var(--accent); cursor:pointer;
-    background:transparent; color:var(--accent); font:inherit; font-size:13px; font-weight:650; transition:.15s;
-    white-space:nowrap;
-  }
-  .disc-follow:hover{background:rgba(74,222,128,.12)}
-  .disc-follow.following{background:var(--accent); color:#06210f}
+  .disc-result:hover{background:var(--panel-2); border-color:#33405a}
   .list-msg{padding:28px 16px; text-align:center; color:var(--muted); font-size:14px; line-height:1.5}
   .spinner-wrap{display:flex; justify-content:center; padding:30px 0}
   .spinner{
@@ -328,6 +329,11 @@
 
     <div id="discoverView" hidden>
       <input class="disc-search" id="discQuery" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search all stations…">
+      <div class="profile-section-title">Genres</div>
+      <div class="disc-chips pills" id="discGenreChips"></div>
+      <div class="profile-section-title">Country</div>
+      <div class="disc-chips pills" id="discCountryChips"></div>
+      <div class="profile-section-title" id="discResultsTitle">Popular</div>
       <div class="disc-results" id="discResults"></div>
     </div>
 
@@ -371,6 +377,9 @@
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
       </button>
       <span class="fp-label" id="fpLabel">Now playing</span>
+      <button class="fp-heart" id="fpHeart" type="button" aria-label="Follow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20.5s-7.5-4.6-10-9.3C.4 7.8 2 4.5 5.3 4c2.1-.3 4 .8 6.7 3.3C14.7 4.8 16.6 3.7 18.7 4c3.3.5 4.9 3.8 3.3 7.2-2.5 4.7-10 9.3-10 9.3z"/></svg>
+      </button>
     </div>
     <div class="fp-cover-wrap">
       <div class="fp-cover" id="fpCover"><span class="fp-fallback" id="fpFallback">📻</span></div>
@@ -379,13 +388,18 @@
       <div class="fp-name" id="fpName">—</div>
       <div class="fp-track" id="fpTrack"></div>
       <div class="fp-controls">
+        <button class="fp-skip" id="fpPrev" type="button" aria-label="Previous">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        </button>
         <button class="fp-play" id="fpPlay" type="button">▶</button>
+        <button class="fp-skip" id="fpNext" type="button" aria-label="Next">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 6l8.5 6L6 18z"/></svg>
+        </button>
       </div>
     </div>
   </div>
 
   <audio id="audio"></audio>
-  <input type="file" id="importFile" accept="application/json,.json" hidden>
 
 <script>
 function esc(s){ return (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -580,13 +594,13 @@ function saveCustomStation(st, play = true){
     renderPills(); buildStations();
   }
 }
-// Add a plain stream URL (fallback when the query is a URL, not a search).
-function addCustomStation(url, name){
+// Add a station from a manually-entered URL (+ button on Radios).
+function addCustomStation(url, name, desc){
   if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
   if (!name){ try { name = new URL(url).hostname.replace(/^www\./, ''); } catch(e){ name = 'Custom radio'; } }
   const type = /\.m3u8(\?|$)/i.test(url) ? 'hls' : 'native';
   const initials = (name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase()) || 'ST';
-  saveCustomStation({ id: 'custom-' + Date.now(), name, desc: 'Custom stream', emoji: initials, url, type, cat: 'Custom', custom: true });
+  saveCustomStation({ id: 'custom-' + Date.now(), name, desc: (desc && desc.trim()) || 'Custom stream', emoji: initials, url, type, cat: 'Custom', custom: true });
 }
 // Add a station chosen from radio-browser search results (name, cover, url auto-filled).
 function addStationFromResult(res, play = true){
@@ -615,78 +629,36 @@ async function rbSearch(query){
   throw new Error('search failed');
 }
 
+// + button (Radios page): manual add-by-URL form. Searching/browsing other
+// stations lives in Discover — this is just for a specific stream you have.
 function addRadioSheet(){
   openSheet((sheet, close) => {
     sheet.innerHTML = `
       <div class="sheet-handle"></div>
       <div class="sheet-head">
         <div class="sheet-title">Add a radio</div>
-        <div class="sheet-sub">Search thousands of stations — name auto-fills from radio-browser.info</div>
+        <div class="sheet-sub">Enter a direct stream URL, with a title and description</div>
       </div>
-      <input class="sheet-input" id="rbQuery" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search stations…">
-      <div class="rb-results" id="rbResults"></div>
+      <input class="sheet-input" id="newTitle" type="text" autocomplete="off" placeholder="Title">
+      <input class="sheet-input" id="newDesc" type="text" autocomplete="off" placeholder="Description (optional)">
+      <input class="sheet-input" id="newUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://stream-url…">
+      <button class="sheet-item add-confirm" data-a="add">Add radio</button>
       <button class="sheet-cancel" data-a="cancel">Cancel</button>`;
-    const input = sheet.querySelector('#rbQuery');
-    const results = sheet.querySelector('#rbResults');
+    const titleInput = sheet.querySelector('#newTitle');
+    const descInput = sheet.querySelector('#newDesc');
+    const urlInput = sheet.querySelector('#newUrl');
+    const doAdd = () => {
+      const url = urlInput.value.trim();
+      if (!url){ urlInput.focus(); return; }
+      addCustomStation(url, titleInput.value.trim(), descInput.value.trim());
+      close();
+    };
+    sheet.querySelector('[data-a="add"]').onclick = doAdd;
     sheet.querySelector('[data-a="cancel"]').onclick = close;
-
-    let timer = null, reqId = 0;
-    function msg(text){ results.innerHTML = `<div class="rb-msg">${esc(text)}</div>`; }
-
-    function renderResults(list){
-      results.innerHTML = '';
-      if (!list.length){ msg('No stations found'); return; }
-      list.forEach(res => {
-        const url = res.url_resolved || res.url;
-        if (!url) return;
-        const initials = (res.name || '?').replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'ST';
-        const sub = [res.country, res.bitrate ? res.bitrate + 'k' : '', (res.tags || '').split(',')[0]].filter(Boolean).join(' · ');
-        const el = document.createElement('button');
-        el.type = 'button';
-        el.className = 'rb-result';
-        el.innerHTML = `
-          <span class="rb-cover"><span>${initials}</span>${res.favicon && /^https?:\/\//i.test(res.favicon) ? `<img src="${esc(res.favicon)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
-          <span class="rb-text">
-            <span class="rb-name">${esc(res.name || url)}</span>
-            <span class="rb-sub">${esc(sub || 'Radio station')}</span>
-          </span>`;
-        el.addEventListener('click', () => { addStationFromResult(res); close(); });
-        results.appendChild(el);
-      });
-    }
-
-    async function run(q){
-      const my = ++reqId;
-      // If the query is a URL, offer to add it directly.
-      if (/^https?:\/\//i.test(q) || /^[\w-]+\.[\w.-]+\/\S/.test(q)){
-        results.innerHTML = '';
-        const el = document.createElement('button');
-        el.type = 'button'; el.className = 'rb-result';
-        el.innerHTML = `<span class="rb-cover"><span>+</span></span><span class="rb-text"><span class="rb-name">Add this URL</span><span class="rb-sub">${esc(q)}</span></span>`;
-        el.addEventListener('click', () => { addCustomStation(q, ''); close(); });
-        results.appendChild(el);
-        return;
-      }
-      msg('Searching…');
-      try {
-        const list = await rbSearch(q);
-        if (my === reqId) renderResults(list);
-      } catch(e){
-        if (my === reqId) msg('Search unavailable right now');
-      }
-    }
-
-    input.addEventListener('input', () => {
-      const q = input.value.trim();
-      clearTimeout(timer);
-      reqId++;                       // cancel any in-flight render
-      if (q.length < 2){ results.innerHTML = ''; return; }
-      timer = setTimeout(() => run(q), 350);
-    });
-    input.addEventListener('keydown', e => {
-      if (e.key === 'Enter'){ e.preventDefault(); clearTimeout(timer); const q = input.value.trim(); if (q.length >= 2) run(q); }
-    });
-    setTimeout(() => input.focus(), 60);
+    [titleInput, descInput, urlInput].forEach(inp => inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter'){ e.preventDefault(); doAdd(); }
+    }));
+    setTimeout(() => titleInput.focus(), 60);
   });
 }
 document.getElementById('addBtn').addEventListener('click', addRadioSheet);
@@ -999,6 +971,28 @@ const fpFallback = document.getElementById('fpFallback');
 const fpName = document.getElementById('fpName');
 const fpTrack = document.getElementById('fpTrack');
 const fpPlay = document.getElementById('fpPlay');
+const fpHeart = document.getElementById('fpHeart');
+const HEART_OUTLINE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20.5s-7.5-4.6-10-9.3C.4 7.8 2 4.5 5.3 4c2.1-.3 4 .8 6.7 3.3C14.7 4.8 16.6 3.7 18.7 4c3.3.5 4.9 3.8 3.3 7.2-2.5 4.7-10 9.3-10 9.3z"/></svg>';
+const HEART_FILLED = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-10-9.3C.4 7.8 2 4.5 5.3 4c2.1-.3 4 .8 6.7 3.3C14.7 4.8 16.6 3.7 18.7 4c3.3.5 4.9 3.8 3.3 7.2-2.5 4.7-10 9.3-10 9.3z"/></svg>';
+
+// Is this station (built-in, custom, or an unfollowed Discover preview)
+// currently part of the user's list? Matched by id, falling back to url for
+// ephemeral preview stations not yet persisted.
+function isInMyList(st){ return !!st && liveStations().some(s => s.id === st.id || (st.url && s.url === st.url)); }
+function toggleFollowCurrent(){
+  if (!current) return;
+  if (isInMyList(current)){
+    const match = liveStations().find(s => s.id === current.id || s.url === current.url);
+    if (match) deleteStation(match);
+  } else {
+    const persisted = { ...current, id: 'custom-' + Date.now(), cat: current.cat || 'Custom', custom: true };
+    saveCustomStation(persisted, false);   // already playing — don't restart
+    current = persisted;
+    localStorage.setItem('radio.last', persisted.id);
+  }
+  updateFullPlayer();
+}
+fpHeart.addEventListener('click', toggleFollowCurrent);
 
 function updateFullPlayer(){
   const img = current && current.img;
@@ -1007,6 +1001,9 @@ function updateFullPlayer(){
   fpName.textContent = (current && current.name) || '—';
   fpTrack.textContent = nowPlaying || (audio.paused ? '' : 'Live');
   fpPlay.textContent = audio.paused ? '▶' : '❚❚';
+  const followed = isInMyList(current);
+  fpHeart.innerHTML = followed ? HEART_FILLED : HEART_OUTLINE;
+  fpHeart.classList.toggle('following', followed);
 }
 function openFullPlayer(){ if (!current) return; updateFullPlayer(); fullPlayer.classList.add('open'); }
 function closeFullPlayer(){ fullPlayer.classList.remove('open'); }
@@ -1014,6 +1011,21 @@ document.getElementById('fpDown').addEventListener('click', closeFullPlayer);
 fpPlay.addEventListener('click', () => playBtn.click());
 document.querySelector('.np').addEventListener('click', openFullPlayer);
 npCover.addEventListener('click', openFullPlayer);
+
+// Prev/next in the full player — cycle through the currently visible station list.
+function skip(dir){
+  const list = visibleStations();
+  const n = list.length;
+  if (!n) return;
+  let idx = current ? list.findIndex(s => s.id === current.id) : (dir > 0 ? -1 : 0);
+  if (idx === -1) idx = (dir > 0 ? -1 : 0);
+  for (let i = 0; i < n; i++){
+    idx = (idx + dir + n) % n;
+    if (list[idx].type !== 'unavailable'){ selectStation(list[idx]); return; }
+  }
+}
+document.getElementById('fpPrev').addEventListener('click', () => skip(-1));
+document.getElementById('fpNext').addEventListener('click', () => skip(1));
 // swipe down to close
 (function(){
   let sy = 0, active = false;
@@ -1027,6 +1039,7 @@ npCover.addEventListener('click', openFullPlayer);
 /* ---------- Discover (global search + follow) ---------- */
 const discQuery = document.getElementById('discQuery');
 const discResults = document.getElementById('discResults');
+const discResultsTitle = document.getElementById('discResultsTitle');
 let discTimer = null, discReq = 0, discLoaded = false;
 const SPINNER = '<div class="spinner-wrap"><div class="spinner"></div></div>';
 function followUrl(res){ return (res.url_resolved || res.url || '').replace(/^http:\/\//i, 'https://'); }
@@ -1038,7 +1051,19 @@ function toggleFollow(res, btn){
   else { addStationFromResult(res, false); }   // add to My Radios without playing
   const now = isFollowed(res);
   btn.classList.toggle('following', now);
-  btn.textContent = now ? 'Following' : 'Follow';
+  btn.innerHTML = now ? HEART_FILLED : HEART_OUTLINE;
+  if (current && current.url === u) updateFullPlayer();   // keep the full player's heart in sync
+}
+// Build a playable station object from a radio-browser result, without persisting it.
+function stationFromResult(res){
+  const url = followUrl(res);
+  if (!url) return null;
+  const type = /\.m3u8(\?|$)/i.test(url) ? 'hls' : 'native';
+  const name = (res.name || '').trim() || (()=>{ try { return new URL(url).hostname; } catch(e){ return 'Radio'; } })();
+  const desc = [res.country, (res.tags || '').split(',').slice(0, 2).map(t => t.trim()).filter(Boolean).join(', ')].filter(Boolean).join(' · ') || 'Radio station';
+  const initials = (name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase()) || 'ST';
+  const img = (res.favicon && /^https?:\/\//i.test(res.favicon)) ? res.favicon : '';
+  return { id: 'rb-' + url, name, desc, emoji: initials, url, type, img, cat: 'Custom' };
 }
 function renderDiscover(list){
   discResults.innerHTML = '';
@@ -1057,8 +1082,9 @@ function renderDiscover(list){
         <div class="name">${esc(res.name || url)}</div>
         <div class="desc">${esc(sub || 'Radio station')}</div>
       </div>
-      <button class="disc-follow${followed ? ' following' : ''}" type="button">${followed ? 'Following' : 'Follow'}</button>`;
-    el.querySelector('.disc-follow').addEventListener('click', e => { e.stopPropagation(); toggleFollow(res, e.currentTarget); });
+      <button class="heart-btn${followed ? ' following' : ''}" type="button" aria-label="Follow">${followed ? HEART_FILLED : HEART_OUTLINE}</button>`;
+    el.querySelector('.heart-btn').addEventListener('click', e => { e.stopPropagation(); toggleFollow(res, e.currentTarget); });
+    el.addEventListener('click', () => { const st = stationFromResult(res); if (st) selectStation(st); });
     discResults.appendChild(el);
   });
 }
@@ -1067,24 +1093,90 @@ async function rbTop(){
   for (const p of PROXIES){ try { const r = await fetch(p(api)); if (r.ok){ const j = await r.json(); if (Array.isArray(j)) return j; } } catch(e){} }
   throw new Error('top failed');
 }
+async function rbByTag(tag){
+  const api = 'https://de1.api.radio-browser.info/json/stations/bytag/' + encodeURIComponent(tag) + '?limit=30&hidebroken=true&order=votes&reverse=true';
+  for (const p of PROXIES){ try { const r = await fetch(p(api)); if (r.ok){ const j = await r.json(); if (Array.isArray(j)) return j; } } catch(e){} }
+  throw new Error('tag failed');
+}
+async function rbByCountry(country){
+  const api = 'https://de1.api.radio-browser.info/json/stations/bycountry/' + encodeURIComponent(country) + '?limit=30&hidebroken=true&order=votes&reverse=true';
+  for (const p of PROXIES){ try { const r = await fetch(p(api)); if (r.ok){ const j = await r.json(); if (Array.isArray(j)) return j; } } catch(e){} }
+  throw new Error('country failed');
+}
+async function rbCountries(){
+  const api = 'https://de1.api.radio-browser.info/json/countries?order=stationcount&reverse=true&limit=14';
+  for (const p of PROXIES){ try { const r = await fetch(p(api)); if (r.ok){ const j = await r.json(); if (Array.isArray(j)) return j; } } catch(e){} }
+  throw new Error('countries failed');
+}
+
+// Clears active-chip highlighting; used whenever a different browse source (search/chip) takes over.
+function clearChipSelection(){
+  document.querySelectorAll('.disc-chips .pill.active').forEach(p => p.classList.remove('active'));
+}
 async function discRun(q){
   const my = ++discReq;
+  discResultsTitle.textContent = `Results for “${q}”`;
   discResults.innerHTML = SPINNER;
   try { const list = await rbSearch(q); if (my === discReq) renderDiscover(list); }
   catch(e){ if (my === discReq) discResults.innerHTML = '<div class="list-msg">Search unavailable right now</div>'; }
 }
 async function discPopular(){
   const my = ++discReq;
+  discResultsTitle.textContent = 'Popular';
   discResults.innerHTML = SPINNER;
   try { const list = await rbTop(); if (my === discReq) renderDiscover(list); }
+  catch(e){ if (my === discReq) discResults.innerHTML = '<div class="list-msg">Couldn’t load stations</div>'; }
+}
+async function discByTag(tag, chip){
+  const my = ++discReq;
+  discQuery.value = ''; clearChipSelection(); chip.classList.add('active');
+  discResultsTitle.textContent = tag + ' stations';
+  discResults.innerHTML = SPINNER;
+  try { const list = await rbByTag(tag); if (my === discReq) renderDiscover(list); }
+  catch(e){ if (my === discReq) discResults.innerHTML = '<div class="list-msg">Couldn’t load stations</div>'; }
+}
+async function discByCountry(country, chip){
+  const my = ++discReq;
+  discQuery.value = ''; clearChipSelection(); chip.classList.add('active');
+  discResultsTitle.textContent = 'Stations in ' + country;
+  discResults.innerHTML = SPINNER;
+  try { const list = await rbByCountry(country); if (my === discReq) renderDiscover(list); }
   catch(e){ if (my === discReq) discResults.innerHTML = '<div class="list-msg">Couldn’t load stations</div>'; }
 }
 discQuery.addEventListener('input', () => {
   const q = discQuery.value.trim();
   clearTimeout(discTimer); discReq++;
+  clearChipSelection();
   if (q.length < 2){ discPopular(); return; }
   discTimer = setTimeout(() => discRun(q), 350);
 });
+
+/* Genre / Country browse chips (Discover) */
+const GENRES = ['Pop','Rock','Jazz','Classical','Electronic','Hip-Hop','Dance','Chillout','House','Talk','News','Reggae'];
+const discGenreChips = document.getElementById('discGenreChips');
+const discCountryChips = document.getElementById('discCountryChips');
+function renderGenreChips(){
+  discGenreChips.innerHTML = '';
+  GENRES.forEach(g => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pill'; b.textContent = g;
+    b.addEventListener('click', () => discByTag(g.toLowerCase(), b));
+    discGenreChips.appendChild(b);
+  });
+}
+async function renderCountryChips(){
+  try {
+    const list = await rbCountries();
+    discCountryChips.innerHTML = '';
+    list.forEach(c => {
+      if (!c.name) return;
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'pill'; b.textContent = c.name;
+      b.addEventListener('click', () => discByCountry(c.name, b));
+      discCountryChips.appendChild(b);
+    });
+  } catch(e){ discCountryChips.innerHTML = ''; }
+}
 
 /* ---------- Backup: export / import ---------- */
 // Everything lives in this browser's localStorage. Export/import moves it
@@ -1097,32 +1189,6 @@ function collectData(){
   }
   return data;
 }
-function exportData(){
-  const payload = { app: 'kugna-fm', version: 1, exported: new Date().toISOString(), data: collectData() };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'kugna-fm-backup-' + new Date().toISOString().slice(0, 10) + '.json';
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-function importData(file){
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const parsed = JSON.parse(reader.result);
-      const data = (parsed && parsed.data) ? parsed.data : parsed;
-      const keys = Object.keys(data).filter(k => /^(kugna\.|radio\.)/.test(k) && !SYNC_EXCLUDE.has(k));
-      if (!keys.length) throw new Error('empty');
-      keys.forEach(k => localStorage.setItem(k, data[k]));
-      location.reload();
-    } catch(e){ alert("That doesn't look like a Kugna FM backup file."); }
-  };
-  reader.readAsText(file);
-}
-const importFileInput = document.getElementById('importFile');
-importFileInput.addEventListener('change', e => { if (e.target.files[0]) importData(e.target.files[0]); e.target.value = ''; });
 
 /* ---------- Cloud sync (Supabase Auth) ---------- */
 // Real accounts via Supabase Auth (email + password). Each user's data lives
@@ -1212,19 +1278,8 @@ function renderProfileLoggedIn(){
         <div class="profile-status">● Synced across your devices</div>
       </div>
     </div>
-    <div class="profile-section-title">Data</div>
-    <button class="profile-item" data-a="sync">Sync now</button>
-    <button class="profile-item" data-a="export">Export backup…</button>
-    <button class="profile-item" data-a="import">Restore from backup…</button>
     <div class="profile-section-title">Account</div>
     <button class="profile-item danger" data-a="signout">Sign out</button>`;
-  profileView.querySelector('[data-a="sync"]').onclick = async e => {
-    const b = e.currentTarget; b.textContent = 'Syncing…';
-    try { await pushSyncNow(); b.textContent = 'Synced ✓'; } catch(err){ b.textContent = 'Failed — try again'; }
-    setTimeout(() => { b.textContent = 'Sync now'; }, 2000);
-  };
-  profileView.querySelector('[data-a="export"]').onclick = exportData;
-  profileView.querySelector('[data-a="import"]').onclick = () => importFileInput.click();
   profileView.querySelector('[data-a="signout"]').onclick = async () => { await sb.auth.signOut(); };
 }
 
@@ -1238,13 +1293,8 @@ function renderProfileLoggedOut(){
       <button class="login-submit" type="submit">${isSignup ? 'Create account' : 'Log in'}</button>
       <div class="login-msg" id="authMsg"></div>
     </form>
-    <button class="login-toggle" id="authToggle">${isSignup ? 'Already have an account? <strong>Log in</strong>' : "Don't have an account? <strong>Sign up</strong>"}</button>
-    <div class="profile-section-title">Data on this device</div>
-    <button class="profile-item" data-a="export">Export backup…</button>
-    <button class="profile-item" data-a="import">Restore from backup…</button>`;
+    <button class="login-toggle" id="authToggle">${isSignup ? 'Already have an account? <strong>Log in</strong>' : "Don't have an account? <strong>Sign up</strong>"}</button>`;
   profileView.querySelector('#authToggle').onclick = () => { authMode = isSignup ? 'login' : 'signup'; renderProfile(); };
-  profileView.querySelector('[data-a="export"]').onclick = exportData;
-  profileView.querySelector('[data-a="import"]').onclick = () => importFileInput.click();
 
   const form = profileView.querySelector('#authForm');
   const msgEl = profileView.querySelector('#authMsg');
@@ -1294,7 +1344,7 @@ function showSection(sec){
   document.getElementById('addBtn').hidden = sec !== 'radio';
   sectionTitle.textContent = sec === 'discover' ? 'Discover' : sec === 'profile' ? 'Profile' : 'Radios';
   localStorage.setItem('kugna.tab', sec);
-  if (sec === 'discover' && !discLoaded){ discLoaded = true; discPopular(); }
+  if (sec === 'discover' && !discLoaded){ discLoaded = true; discPopular(); renderGenreChips(); renderCountryChips(); }
   if (sec === 'profile') renderProfile();
 }
 navRadio.addEventListener('click', () => showSection('radio'));
