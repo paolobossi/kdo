@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Kugna FM</title>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
   :root{
     --bg:#0d0f14; --panel:#161a23; --panel-2:#1e2430;
@@ -36,7 +37,6 @@
   .add-btn:active{transform:scale(.94)}
   .add-btn[hidden]{display:none}
   .header-actions{display:flex; align-items:center; gap:8px}
-  .ep-sentinel{height:1px}
 
   /* Category filter pills */
   .pills{
@@ -58,6 +58,7 @@
     background:var(--panel); border:1px solid var(--border); border-radius:16px;
     cursor:pointer; transition:.15s border-color,.15s background,.15s transform;
     text-align:left; color:var(--text); font:inherit;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
   }
   .station:hover{background:var(--panel-2); border-color:#33405a}
   .station:active{transform:scale(.99)}
@@ -115,7 +116,7 @@
   .sheet-item.danger{color:#f87171}
   .sheet-item.add-confirm{background:var(--accent); color:#06210f; font-weight:650; text-align:center}
   .sheet-item.add-confirm:hover{background:var(--accent-2)}
-  /* radio-browser search results */
+  /* radio-browser search results (Add-radio sheet) */
   .rb-results{display:flex; flex-direction:column; gap:5px; overflow-y:auto; max-height:46vh; min-height:52px}
   .rb-msg{padding:20px; text-align:center; color:var(--muted); font-size:14px}
   .rb-result{
@@ -137,12 +138,6 @@
     background:var(--bg); color:var(--text); font:inherit; font-size:15px; outline:none; margin-bottom:5px;
   }
   .sheet-input:focus{border-color:var(--accent)}
-  .sync-code{
-    width:100%; text-align:center; padding:16px; margin-bottom:8px; border-radius:12px;
-    border:1px dashed var(--accent); background:rgba(74,222,128,.08); color:var(--accent);
-    font-size:19px; font-weight:700; letter-spacing:.06em; font-variant-numeric:tabular-nums;
-    -webkit-user-select:all; user-select:all;
-  }
   .sheet-list{overflow-y:auto; display:flex; flex-direction:column; gap:5px}
   .sheet-cancel{
     width:100%; text-align:center; padding:15px; border:none; border-radius:12px; margin-top:6px;
@@ -177,16 +172,12 @@
   .navitem:hover:not(.active){color:var(--text)}
   .navitem svg{width:23px; height:23px}
   .player-inner{width:100%; max-width:520px; display:flex; align-items:center; gap:14px}
-  .seek{width:100%; max-width:520px; display:flex; align-items:center; gap:10px}
-  .seek[hidden]{display:none}
-  .seek .t{font-size:11px; color:var(--muted); width:40px; text-align:center; flex:none; font-variant-numeric:tabular-nums}
-  .seek input[type=range]{flex:1}
   .np-cover{
     width:40px; height:40px; border-radius:9px; flex:none; background:#242b38;
     background-size:cover; background-position:center; display:none;
   }
   .np-cover.show{display:block}
-  .np{flex:1; min-width:0}
+  .np{flex:1; min-width:0; cursor:pointer}
   .np .name{font-size:14px}
   .np .status{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .np .status.live{color:var(--accent)}
@@ -198,13 +189,6 @@
   }
   .play-btn:hover{transform:scale(1.06)} .play-btn:active{transform:scale(.96)}
   .play-btn:disabled{opacity:.4; cursor:default; transform:none; box-shadow:none}
-  .skip-btn{
-    width:38px; height:38px; border-radius:50%; border:none; flex:none;
-    background:transparent; color:var(--muted); cursor:pointer;
-    display:grid; place-items:center; transition:.15s;
-  }
-  .skip-btn:hover{background:var(--panel-2); color:var(--text)}
-  .skip-btn:active{transform:scale(.92)}
   .vol{display:flex; align-items:center; gap:8px; width:110px}
   .vol svg{flex:none; color:var(--muted)}
   input[type=range]{
@@ -217,71 +201,13 @@
   }
   @media (max-width:440px){.vol{display:none}}
 
-  /* Tabs */
-  .tabs{display:flex; gap:6px; margin-bottom:20px; background:var(--panel); padding:4px; border-radius:12px; border:1px solid var(--border)}
-  .tab{flex:1; padding:9px; border:none; border-radius:9px; background:transparent; color:var(--muted); font:inherit; font-size:14px; font-weight:600; cursor:pointer; transition:.15s}
-  .tab.active{background:var(--panel-2); color:#fff}
-  .tab:hover:not(.active){color:var(--text)}
-
-  /* Podcast list */
-  #podcastList{display:flex; flex-direction:column; gap:10px}
-  #podcastList[hidden]{display:none}
-  .podcard{
-    display:flex; align-items:center; gap:14px; padding:14px 16px; width:100%;
-    background:var(--panel); border:1px solid var(--border); border-radius:16px;
-    cursor:pointer; transition:.15s border-color,.15s background,.15s transform;
-    text-align:left; color:var(--text); font:inherit;
-  }
-  .podcard:hover{background:var(--panel-2); border-color:#33405a}
-  .podcard:active{transform:scale(.99)}
-  .podcard .chev{color:var(--muted); font-size:24px; line-height:1; flex:none}
-  .podback{
-    display:inline-flex; align-items:center; gap:6px; margin-bottom:18px;
-    background:none; border:none; color:var(--muted); font:inherit; font-size:14px; font-weight:600;
-    cursor:pointer; padding:2px 0;
-  }
-  .podback:hover{color:var(--text)}
-
-  /* Podcast detail */
-  .pod-head{display:flex; gap:16px; align-items:center; margin-bottom:22px}
-  .pod-head img{width:88px; height:88px; border-radius:16px; flex:none; object-fit:cover; background:var(--panel)}
-  .pod-head .pt{font-size:18px; font-weight:650; letter-spacing:-.01em}
-  .pod-head .pd{font-size:12.5px; color:var(--muted); margin-top:5px; line-height:1.4;
-    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
-  .episodes{display:flex; flex-direction:column; gap:10px}
-  .episode{
-    display:flex; align-items:center; gap:14px; padding:14px 16px;
-    background:var(--panel); border:1px solid var(--border); border-radius:16px;
-    cursor:pointer; transition:.15s border-color,.15s background,.15s transform;
-    text-align:left; color:var(--text); font:inherit;
-  }
-  .episode:hover{background:var(--panel-2); border-color:#33405a}
-  .episode:active{transform:scale(.99)}
-  .episode.active{border-color:var(--accent); background:var(--panel-2)}
-  .episode.active .thumb{background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#06210f}
-  .ep-meta{flex:1; min-width:0}
-  .ep-title{font-size:14.5px; font-weight:600; color:#fff; line-height:1.3;
-    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
-  .ep-sub{font-size:12px; color:var(--muted); margin-top:4px}
-  .episode.played{opacity:.5}
-  .ep-new{
-    display:inline-block; font-size:10px; font-weight:700; letter-spacing:.03em; line-height:1;
-    padding:2px 6px; border-radius:5px; margin-right:7px; vertical-align:1px;
-    background:rgba(74,222,128,.16); color:var(--accent);
-  }
-  .ep-fav{flex:none; color:var(--accent); display:grid; place-items:center}
-  .ep-fav svg{width:15px; height:15px}
-  .pod-msg{padding:28px 16px; text-align:center; color:var(--muted); font-size:14px; line-height:1.5}
-  .pod-msg button{margin-top:12px; padding:8px 16px; border:1px solid var(--border); border-radius:9px;
-    background:var(--panel-2); color:var(--text); font:inherit; font-size:13px; cursor:pointer}
-
   /* Pin + drag */
   .pin-ic{flex:none; color:var(--accent); display:none; place-items:center}
   .station.pinned .pin-ic{display:grid}
   .pin-ic svg{width:14px; height:14px}
   .station.dragging{opacity:.85; border-color:var(--accent); box-shadow:0 12px 30px rgba(0,0,0,.5); cursor:grabbing; touch-action:none}
   .stations.reordering .station{transition:transform .18s ease}
-  .np, .np-cover{cursor:pointer}
+  .np-cover{cursor:pointer}
 
   /* Full-screen player (Spotify-style) */
   .full-player{
@@ -306,10 +232,6 @@
   .fp-bottom{width:100%; max-width:520px; flex:none}
   .fp-name{font-size:22px; font-weight:700; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .fp-track{font-size:15px; color:var(--muted); margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:20px}
-  .fp-seek{display:flex; align-items:center; gap:10px; margin-top:22px}
-  .fp-seek[hidden]{display:none}
-  .fp-seek .t{font-size:11px; color:var(--muted); width:40px; text-align:center; flex:none; font-variant-numeric:tabular-nums}
-  .fp-seek input[type=range]{flex:1}
   .fp-controls{display:flex; align-items:center; justify-content:center; margin-top:26px}
   .fp-play{
     width:72px; height:72px; border-radius:50%; border:none; cursor:pointer;
@@ -326,24 +248,66 @@
   .disc-search:focus{border-color:var(--accent)}
   .disc-results{display:flex; flex-direction:column; gap:10px}
   .disc-result{
-    display:flex; align-items:center; gap:14px; padding:12px 14px;
+    display:flex; align-items:center; gap:14px; padding:14px 16px;
     background:var(--panel); border:1px solid var(--border); border-radius:16px;
   }
-  .disc-cover{
-    width:46px; height:46px; border-radius:12px; flex:none; position:relative; overflow:hidden;
-    display:grid; place-items:center; font-size:15px; font-weight:700; color:var(--accent);
-    background:linear-gradient(135deg,#2a3242,#1a1f2b);
-  }
-  .disc-cover img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#0d0f14}
-  .disc-meta{flex:1; min-width:0}
-  .disc-name{font-size:15px; font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-  .disc-sub{font-size:12.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px}
   .disc-follow{
     flex:none; padding:8px 14px; border-radius:999px; border:1px solid var(--accent); cursor:pointer;
     background:transparent; color:var(--accent); font:inherit; font-size:13px; font-weight:650; transition:.15s;
+    white-space:nowrap;
   }
   .disc-follow:hover{background:rgba(74,222,128,.12)}
   .disc-follow.following{background:var(--accent); color:#06210f}
+  .list-msg{padding:28px 16px; text-align:center; color:var(--muted); font-size:14px; line-height:1.5}
+  .spinner-wrap{display:flex; justify-content:center; padding:30px 0}
+  .spinner{
+    width:26px; height:26px; border-radius:50%; flex:none;
+    border:3px solid var(--border); border-top-color:var(--accent);
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* Profile / Login */
+  .profile-card{
+    display:flex; align-items:center; gap:14px; padding:18px 16px; margin-bottom:20px;
+    background:var(--panel); border:1px solid var(--border); border-radius:16px;
+  }
+  .profile-avatar{
+    width:50px; height:50px; border-radius:50%; flex:none; display:grid; place-items:center;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#06210f; font-size:19px; font-weight:700;
+  }
+  .profile-email{font-size:15px; font-weight:600; color:#fff; word-break:break-all}
+  .profile-status{font-size:12.5px; color:var(--accent); margin-top:3px}
+  .profile-section-title{font-size:12px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin:22px 0 10px}
+  .profile-section-title:first-child{margin-top:0}
+  .profile-item{
+    width:100%; text-align:left; padding:15px 16px; border:none; border-radius:12px; background:var(--panel);
+    border:1px solid var(--border); color:var(--text); font:inherit; font-size:15px; cursor:pointer; transition:.12s;
+    margin-bottom:8px;
+  }
+  .profile-item:hover{background:var(--panel-2)}
+  .profile-item.danger{color:#f87171}
+  .login-intro{font-size:14px; color:var(--muted); line-height:1.5; margin-bottom:20px}
+  .login-form{display:flex; flex-direction:column; gap:10px}
+  .login-input{
+    width:100%; padding:14px 15px; border-radius:12px; border:1px solid var(--border);
+    background:var(--panel); color:var(--text); font:inherit; font-size:15px; outline:none;
+  }
+  .login-input:focus{border-color:var(--accent)}
+  .login-submit{
+    width:100%; padding:14px; border-radius:12px; border:none; margin-top:4px;
+    background:var(--accent); color:#06210f; font:inherit; font-size:15px; font-weight:650; cursor:pointer;
+  }
+  .login-submit:hover{background:var(--accent-2)}
+  .login-submit:disabled{opacity:.5; cursor:default}
+  .login-toggle{
+    text-align:center; margin-top:14px; background:none; border:none; color:var(--muted);
+    font:inherit; font-size:13.5px; cursor:pointer; padding:6px;
+  }
+  .login-toggle strong{color:var(--accent); font-weight:650}
+  .login-msg{font-size:13px; margin-top:10px; text-align:center; line-height:1.5}
+  .login-msg.error{color:#f87171}
+  .login-msg.ok{color:var(--accent)}
 </style>
 </head>
 <body>
@@ -351,9 +315,6 @@
     <header>
       <h1 id="sectionTitle">Radios</h1>
       <div class="header-actions">
-        <button class="add-btn" id="settingsBtn" type="button" aria-label="Backup & settings">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H3a2 2 0 110-4h.1a1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H11a1.6 1.6 0 001-1.5V3a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V11a1.6 1.6 0 001.5 1H21a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg>
-        </button>
         <button class="add-btn" id="addBtn" type="button" aria-label="Add radio">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         </button>
@@ -365,28 +326,16 @@
       <div class="stations" id="stations"></div>
     </div>
 
-    <div id="podcastView" hidden>
-      <div id="podcastList"></div>
-      <div id="podcastDetail" hidden>
-        <button class="podback" id="podBack" type="button">‹ Podcasts</button>
-        <div class="pod-head" id="podHead"></div>
-        <div class="episodes" id="episodes"></div>
-      </div>
-    </div>
-
     <div id="discoverView" hidden>
       <input class="disc-search" id="discQuery" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search all stations…">
       <div class="disc-results" id="discResults"></div>
     </div>
+
+    <div id="profileView" hidden></div>
   </div>
 
   <div class="dock">
   <div class="player" id="player">
-    <div class="seek" id="seek" hidden>
-      <span class="t" id="curTime">0:00</span>
-      <input type="range" id="seekBar" min="0" max="1000" value="0" aria-label="Seek">
-      <span class="t" id="durTime">0:00</span>
-    </div>
     <div class="player-inner">
       <button class="play-btn" id="playBtn" disabled>▶</button>
       <div class="np-cover" id="npCover"></div>
@@ -409,9 +358,9 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
       <span>Discover</span>
     </button>
-    <button class="navitem" id="navPodcasts" type="button" hidden>
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 003-3V5a3 3 0 00-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z"/></svg>
-      <span>Podcasts</span>
+    <button class="navitem" id="navProfile" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.6-3.5 4.6-5.4 7.5-5.4s5.9 1.9 7.5 5.4"/></svg>
+      <span>Profile</span>
     </button>
   </nav>
   </div>
@@ -429,11 +378,6 @@
     <div class="fp-bottom">
       <div class="fp-name" id="fpName">—</div>
       <div class="fp-track" id="fpTrack"></div>
-      <div class="fp-seek" id="fpSeek" hidden>
-        <span class="t" id="fpCur">0:00</span>
-        <input type="range" id="fpSeekBar" min="0" max="1000" value="0" aria-label="Seek">
-        <span class="t" id="fpDur">0:00</span>
-      </div>
       <div class="fp-controls">
         <button class="fp-play" id="fpPlay" type="button">▶</button>
       </div>
@@ -444,6 +388,15 @@
   <input type="file" id="importFile" accept="application/json,.json" hidden>
 
 <script>
+function esc(s){ return (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+// Static hosting can't read third-party feeds/APIs directly (no CORS), so
+// route through a CORS proxy. Try each in order until one works.
+const PROXIES = [
+  u => "https://corsproxy.io/?url=" + encodeURIComponent(u),
+  u => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
+];
+
 const STATIONS = [
   { id:"radio24", name:"Radio 24", desc:"News & talk — Il Sole 24 Ore", emoji:"24",
     url:"https://ilsole24ore-radio.akamaized.net/hls/live/2035301/radio24/playlist-64000.m3u8", type:"hls",
@@ -506,20 +459,12 @@ function setNpCover(st){
   }
 }
 
-let current = null;   // station object (radio mode)
+let current = null;   // currently selected station
 let loaded = false;   // whether current's stream is actually loaded into <audio>
 let hls = null;
-let mode = 'radio';   // 'radio' | 'podcast'
-let episodes = [];    // parsed podcast episodes
-let currentEp = null; // currently playing episode (podcast mode)
-
-const seekEl = document.getElementById('seek');
-const seekBar = document.getElementById('seekBar');
-const curTimeEl = document.getElementById('curTime');
-const durTimeEl = document.getElementById('durTime');
 
 /* ---------- Categories ---------- */
-// Default category per station; the user can override any via the chip (saved).
+// Default category per station; the user can override any via the sheet (saved).
 const DEFAULT_CATS = {
   radio24:'Italian', deejay:'Italian', lifegate:'Italian',
   smoothjazz247:'Smooth Jazz', smoothjazzfl:'Smooth Jazz', smoothjazzpl:'Smooth Jazz', smoothgrooving:'Smooth Jazz',
@@ -900,6 +845,11 @@ function commitOrder(){
   buildStations();
 }
 
+// One-time cleanup of dead keys from removed features (podcasts, old sync-code
+// system) so they don't linger and get carried into exports/cloud sync.
+['kugna.played', 'kugna.fav', 'kugna.pos', 'kugna.seen', 'kugna.synccode'].forEach(k => localStorage.removeItem(k));
+Object.keys(localStorage).filter(k => k.startsWith('kugna.feed.')).forEach(k => localStorage.removeItem(k));
+
 renderPills();
 buildStations();
 
@@ -910,12 +860,7 @@ function setStatus(text, live){
 
 function refreshActive(){
   document.querySelectorAll('.station').forEach(el => {
-    const on = mode === 'radio' && current && el.dataset.id === current.id;
-    el.classList.toggle('active', on);
-    el.classList.toggle('playing', on && !audio.paused);
-  });
-  document.querySelectorAll('.episode').forEach(el => {
-    const on = mode === 'podcast' && currentEp && el.dataset.guid === currentEp.guid;
+    const on = current && el.dataset.id === current.id;
     el.classList.toggle('active', on);
     el.classList.toggle('playing', on && !audio.paused);
   });
@@ -946,9 +891,6 @@ function loadStream(st){
 }
 
 function selectStation(st){
-  mode = 'radio';
-  currentEp = null;
-  seekEl.hidden = true;
   if (st.type === 'unavailable'){
     current = st;
     npName.textContent = st.name;
@@ -980,69 +922,20 @@ function selectStation(st){
 }
 
 playBtn.addEventListener('click', () => {
-  if (mode === 'podcast'){
-    if (!currentEp) return;
-    if (audio.paused) audio.play(); else audio.pause();
-    return;
-  }
   if (!current) return;
   if (!loaded){ selectStation(current); return; }  // load the restored station first
   if (audio.paused) audio.play(); else audio.pause();
 });
 
-// Skip to prev/next item (wraps around). Episodes in podcast mode, stations otherwise.
-function skip(dir){
-  if (mode === 'podcast'){
-    if (!episodes.length) return;
-    let idx = currentEp ? episodes.findIndex(e => e.guid === currentEp.guid) : (dir > 0 ? -1 : 0);
-    idx = (idx + dir + episodes.length) % episodes.length;
-    playEpisode(episodes[idx]);
-    return;
-  }
-  const list = visibleStations();
-  const n = list.length;
-  if (!n) return;
-  let idx = current ? list.findIndex(s => s.id === current.id) : (dir > 0 ? -1 : 0);
-  if (idx === -1) idx = (dir > 0 ? -1 : 0);
-  for (let i = 0; i < n; i++){
-    idx = (idx + dir + n) % n;
-    if (list[idx].type !== 'unavailable'){ selectStation(list[idx]); return; }
-  }
-}
 audio.addEventListener('playing', () => {
   playBtn.textContent='❚❚';
-  if (mode === 'podcast') setStatus(currentEp && currentEp.date ? currentEp.date : 'Playing');
-  else setStatus(nowPlaying || '● Live', true);
+  setStatus(nowPlaying || '● Live', true);
   refreshActive();
   updateFullPlayer();
 });
-audio.addEventListener('pause',   () => { playBtn.textContent='▶'; setStatus('Paused'); saveCurrentPos(); refreshActive(); updateFullPlayer(); });
+audio.addEventListener('pause',   () => { playBtn.textContent='▶'; setStatus('Paused'); refreshActive(); updateFullPlayer(); });
 audio.addEventListener('waiting', () => setStatus('Buffering…'));
-audio.addEventListener('error',   () => { if (mode === 'podcast' ? currentEp : current) setStatus(mode === 'podcast' ? 'Playback error' : 'Stream unavailable'); });
-audio.addEventListener('ended',   () => {
-  if (mode !== 'podcast' || !currentEp) return;
-  playedEps.add(currentEp.guid); savePlayed();      // finished → mark played
-  delete resumePos[currentEp.guid]; saveResume();
-  refreshEpisodeRow(currentEp);
-  skip(1);                                            // auto-advance to next episode
-});
-
-// Seek bar (podcast mode only)
-let seeking = false;
-let lastPosSave = 0;
-function fmtTime(sec){ if(!isFinite(sec)||sec<0) return '0:00'; const m=Math.floor(sec/60), s=Math.floor(sec%60); return m+':'+String(s).padStart(2,'0'); }
-audio.addEventListener('timeupdate', () => {
-  if (mode !== 'podcast' || seeking) return;
-  const d = audio.duration || 0;
-  const frac = d ? (audio.currentTime / d * 1000) : 0;
-  seekBar.value = frac; fpSeekBar.value = frac;
-  curTimeEl.textContent = fpCur.textContent = fmtTime(audio.currentTime);
-  durTimeEl.textContent = fpDur.textContent = d ? fmtTime(d) : '0:00';
-  const now = Date.now();
-  if (now - lastPosSave > 5000){ saveCurrentPos(); lastPosSave = now; }
-});
-seekBar.addEventListener('input', () => { seeking = true; if (audio.duration) curTimeEl.textContent = fmtTime(seekBar.value/1000*audio.duration); });
-seekBar.addEventListener('change', () => { if (audio.duration) audio.currentTime = seekBar.value/1000*audio.duration; seeking = false; });
+audio.addEventListener('error',   () => { if (current) setStatus('Stream unavailable'); });
 
 // Volume (restored from storage)
 const savedVol = parseFloat(localStorage.getItem('radio.vol'));
@@ -1070,293 +963,6 @@ if (last){
   refreshActive();
 }
 
-/* ---------- Podcasts ---------- */
-// Podcasts you follow. Add more entries here to follow additional shows.
-const PODCASTS = [
-  { id:'funkshop', title:'The Funk Shop', author:'a cura di Bassi Maestro — RSI Rete Tre',
-    feed:'https://www.rsi.ch/rete-tre/programmi/intrattenimento/the-funk-shop/?f=podcast-xml',
-    img:'https://cleaver.cue.rsi.ch/public/rete-tre/programmi/intrattenimento/the-funk-shop/2027713-33hue1-audio_16x9-rete_tre_the_funk_shop.png/alternates/r1x1_3000/2027713-33hue1-audio_16x9-rete_tre_the_funk_shop.png' },
-];
-// Static hosting can't read the feeds directly (no CORS), so route through a
-// CORS proxy. Try each in order until one returns valid RSS.
-const PROXIES = [
-  u => "https://corsproxy.io/?url=" + encodeURIComponent(u),
-  u => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
-];
-const podcastListEl = document.getElementById('podcastList');
-const podcastDetailEl = document.getElementById('podcastDetail');
-const podHead = document.getElementById('podHead');
-const episodesEl = document.getElementById('episodes');
-let currentPod = null;
-
-function esc(s){ return (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-function stripHtml(html){ const d = document.createElement('div'); d.innerHTML = html || ''; return (d.textContent || '').trim(); }
-function fmtDate(s){ const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric'}); }
-function fmtDur(s){
-  if (!s) return '';
-  const p = s.split(':').map(Number);
-  let sec = p.length === 3 ? p[0]*3600+p[1]*60+p[2] : p.length === 2 ? p[0]*60+p[1] : Number(s);
-  if (!sec || isNaN(sec)) return '';
-  return Math.round(sec/60) + ' min';
-}
-
-async function fetchFeed(url){
-  let lastErr;
-  for (const p of PROXIES){
-    try {
-      const r = await fetch(p(url));
-      if (!r.ok){ lastErr = new Error('HTTP ' + r.status); continue; }
-      const txt = await r.text();
-      if (txt && txt.includes('<rss')) return txt;
-      lastErr = new Error('no rss in response');
-    } catch(e){ lastErr = e; }
-  }
-  throw lastErr || new Error('feed unreachable');
-}
-
-function parseFeed(xmlText){
-  const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
-  if (doc.querySelector('parsererror')) throw new Error('parse error');
-  const chan = doc.querySelector('channel');
-  if (!chan) throw new Error('no channel');
-  const txt = (el, sel) => { const n = el && el.querySelector(sel); return n ? n.textContent.trim() : ''; };
-  const nsHref = (el, tag) => { const n = el.getElementsByTagName(tag)[0]; return n ? (n.getAttribute('href') || '') : ''; };
-
-  const podTitle = txt(chan, 'title');
-  const podImg = nsHref(chan, 'itunes:image') || txt(chan, 'image > url');
-  const podDesc = stripHtml(txt(chan, 'description'));
-
-  const items = [...doc.querySelectorAll('item')].map(it => {
-    const enc = it.querySelector('enclosure');
-    const audioUrl = enc ? enc.getAttribute('url') : '';
-    const durNode = it.getElementsByTagName('itunes:duration')[0];
-    return {
-      guid: txt(it, 'guid') || audioUrl,
-      title: txt(it, 'title'),
-      audio: audioUrl,
-      img: nsHref(it, 'itunes:image') || podImg,
-      date: fmtDate(txt(it, 'pubDate')),
-      duration: fmtDur(durNode ? durNode.textContent.trim() : ''),
-    };
-  }).filter(e => e.audio);
-
-  return { podTitle, podImg, podDesc, items };
-}
-
-/* ---------- Episode state: played / bookmarked / resume / new ---------- */
-const playedEps = new Set(JSON.parse(localStorage.getItem('kugna.played') || '[]'));
-const favEps    = new Set(JSON.parse(localStorage.getItem('kugna.fav') || '[]'));
-const resumePos = JSON.parse(localStorage.getItem('kugna.pos') || '{}');   // guid -> seconds
-const seenEps   = new Set(JSON.parse(localStorage.getItem('kugna.seen') || '[]'));
-const seenAtStart = new Set(seenEps);   // snapshot → "New since last visit"
-
-const savePlayed = () => localStorage.setItem('kugna.played', JSON.stringify([...playedEps]));
-const saveFav    = () => localStorage.setItem('kugna.fav', JSON.stringify([...favEps]));
-const saveResume = () => localStorage.setItem('kugna.pos', JSON.stringify(resumePos));
-function markSeen(items){ items.forEach(ep => seenEps.add(ep.guid)); localStorage.setItem('kugna.seen', JSON.stringify([...seenEps])); }
-// New = appeared since your last visit (skip on the very first visit, when
-// nothing has been seen yet, to avoid flagging the whole back catalogue).
-function isNew(ep){ return seenAtStart.size > 0 && !seenAtStart.has(ep.guid) && !playedEps.has(ep.guid); }
-function findEpisodeEl(guid){ return [...episodesEl.querySelectorAll('.episode')].find(e => e.dataset.guid === guid); }
-function refreshEpisodeRow(ep){ const el = findEpisodeEl(ep.guid); if (el) el.replaceWith(makeEpisodeEl(ep)); refreshActive(); }
-
-function togglePlayed(ep){
-  if (playedEps.has(ep.guid)) playedEps.delete(ep.guid);
-  else { playedEps.add(ep.guid); delete resumePos[ep.guid]; saveResume(); }
-  savePlayed(); refreshEpisodeRow(ep);
-}
-function toggleFav(ep){
-  if (favEps.has(ep.guid)) favEps.delete(ep.guid); else favEps.add(ep.guid);
-  saveFav(); refreshEpisodeRow(ep);
-}
-
-const BOOKMARK_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h12a1 1 0 011 1v16l-7-4-7 4V5a1 1 0 011-1z"/></svg>';
-const DOTS_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
-
-// Episodes render lazily: a first batch (latest episodes) on open, then more
-// as the sentinel scrolls into view. Keeps a 100-item feed snappy.
-const EP_BATCH = 15;
-let epRendered = 0;
-let epObserver = null;
-const epSentinel = document.createElement('div');
-epSentinel.className = 'ep-sentinel';
-
-function makeEpisodeEl(ep){
-  const el = document.createElement('div');
-  el.className = 'episode';
-  el.dataset.guid = ep.guid;
-  el.setAttribute('role', 'button');
-  el.tabIndex = 0;
-  if (playedEps.has(ep.guid)) el.classList.add('played');
-  const sub = [ep.date, ep.duration].filter(Boolean).join(' · ');
-  el.innerHTML = `
-    <div class="thumb"><span>♪</span>${ep.img ? `<img src="${esc(ep.img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div>
-    <div class="ep-meta">
-      <div class="ep-title">${esc(ep.title)}</div>
-      <div class="ep-sub">${isNew(ep) ? '<span class="ep-new">New</span>' : ''}${esc(sub)}</div>
-    </div>
-    ${favEps.has(ep.guid) ? `<span class="ep-fav">${BOOKMARK_SVG}</span>` : ''}
-    <div class="bars"><span></span><span></span><span></span></div>
-    <button class="kebab" type="button" aria-label="Options">${DOTS_SVG}</button>`;
-  el.addEventListener('click', e => { if (e.target.closest('.kebab')) return; playEpisode(ep); });
-  el.addEventListener('keydown', e => {
-    if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('.kebab')){ e.preventDefault(); playEpisode(ep); }
-  });
-  el.querySelector('.kebab').addEventListener('click', e => { e.stopPropagation(); episodeSheet(ep); });
-  return el;
-}
-
-// Per-episode action sheet (⋯)
-function episodeSheet(ep){
-  openSheet((sheet, close) => {
-    const played = playedEps.has(ep.guid);
-    const fav = favEps.has(ep.guid);
-    const hasResume = (resumePos[ep.guid] || 0) > 5 && !played;
-    sheet.innerHTML = `
-      <div class="sheet-handle"></div>
-      <div class="sheet-head">
-        <div class="sheet-title">${esc(ep.title)}</div>
-        <div class="sheet-sub">${esc([ep.date, ep.duration].filter(Boolean).join(' · '))}</div>
-      </div>
-      ${hasResume ? `<button class="sheet-item" data-a="resume">Resume at ${fmtTime(resumePos[ep.guid])}</button><button class="sheet-item" data-a="restart">Play from beginning</button>` : ''}
-      <button class="sheet-item" data-a="played">${played ? 'Mark as unplayed' : 'Mark as played'}</button>
-      <button class="sheet-item" data-a="fav">${fav ? 'Remove bookmark' : 'Bookmark'}</button>
-      <button class="sheet-cancel" data-a="cancel">Cancel</button>`;
-    const on = (a, fn) => { const b = sheet.querySelector(`[data-a="${a}"]`); if (b) b.onclick = fn; };
-    on('resume', () => { playEpisode(ep); close(); });
-    on('restart', () => { delete resumePos[ep.guid]; saveResume(); playEpisode(ep); close(); });
-    on('played', () => { togglePlayed(ep); close(); });
-    on('fav', () => { toggleFav(ep); close(); });
-    on('cancel', close);
-  });
-}
-
-function renderMoreEpisodes(){
-  const next = episodes.slice(epRendered, epRendered + EP_BATCH);
-  const frag = document.createDocumentFragment();
-  next.forEach(ep => frag.appendChild(makeEpisodeEl(ep)));
-  episodesEl.insertBefore(frag, epSentinel);
-  epRendered += next.length;
-  refreshActive();
-  if (epRendered >= episodes.length){
-    if (epObserver) epObserver.disconnect();
-    epSentinel.hidden = true;
-  }
-}
-
-function renderPodcast(data){
-  episodes = data.items;
-  podHead.innerHTML = `
-    ${data.podImg ? `<img src="${esc(data.podImg)}" alt="" onerror="this.style.visibility='hidden'">` : ''}
-    <div>
-      <div class="pt">${esc(data.podTitle)}</div>
-      <div class="pd">${esc(data.podDesc)}</div>
-    </div>`;
-  episodesEl.innerHTML = '';
-  epRendered = 0;
-  epSentinel.hidden = false;
-  episodesEl.appendChild(epSentinel);
-  if (epObserver) epObserver.disconnect();
-  epObserver = new IntersectionObserver(
-    ents => { if (ents.some(e => e.isIntersecting)) renderMoreEpisodes(); },
-    { rootMargin: '600px 0px' }
-  );
-  epObserver.observe(epSentinel);
-  renderMoreEpisodes();  // first batch = latest episodes
-  markSeen(data.items);  // so these aren't flagged "New" on the next visit
-}
-
-// Render the list of followed podcasts
-function renderPodcastList(){
-  podcastListEl.innerHTML = '';
-  PODCASTS.forEach(pod => {
-    const el = document.createElement('button');
-    el.className = 'podcard';
-    el.innerHTML = `
-      <div class="thumb"><span>🎙️</span>${pod.img ? `<img src="${esc(pod.img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div>
-      <div class="meta">
-        <div class="name">${esc(pod.title)}</div>
-        <div class="desc">${esc(pod.author)}</div>
-      </div>
-      <div class="chev">›</div>`;
-    el.addEventListener('click', () => openPodcast(pod));
-    podcastListEl.appendChild(el);
-  });
-}
-
-function showPodcastList(){
-  podcastListEl.hidden = false;
-  podcastDetailEl.hidden = true;
-}
-
-function openPodcast(pod){
-  podcastListEl.hidden = true;
-  podcastDetailEl.hidden = false;
-  loadPodcast(pod);
-}
-
-async function loadPodcast(pod, force){
-  currentPod = pod;
-  const cacheKey = 'kugna.feed.' + pod.id;
-  // Show cached feed instantly, then refresh live from the network (auto-update).
-  const cached = localStorage.getItem(cacheKey);
-  let rendered = false;
-  if (cached){ try { renderPodcast(JSON.parse(cached)); rendered = true; } catch(e){} }
-  if (!rendered) episodesEl.innerHTML = '<div class="pod-msg">Loading episodes…</div>';
-  try {
-    const data = parseFeed(await fetchFeed(pod.feed));
-    localStorage.setItem(cacheKey, JSON.stringify(data));
-    renderPodcast(data);
-  } catch(e){
-    if (!rendered){
-      episodesEl.innerHTML = '<div class="pod-msg">Couldn’t load episodes right now.<br><button type="button" id="retryPod">Try again</button></div>';
-      const rb = document.getElementById('retryPod');
-      if (rb) rb.addEventListener('click', () => loadPodcast(pod, true));
-    }
-  }
-}
-
-document.getElementById('podBack').addEventListener('click', showPodcastList);
-
-function playEpisode(ep){
-  if (mode === 'podcast' && currentEp && currentEp.guid === ep.guid){
-    if (audio.paused) audio.play(); else audio.pause();
-    return;
-  }
-  // Save the outgoing episode's position before switching.
-  saveCurrentPos();
-  stopNpPoll();
-  mode = 'podcast';
-  currentEp = ep;
-  if (hls){ hls.destroy(); hls = null; }
-  npName.textContent = ep.title;
-  if (ep.img){ npCover.style.backgroundImage = `url("${ep.img}")`; npCover.classList.add('show'); }
-  else npCover.classList.remove('show');
-  setStatus('Connecting…');
-  seekEl.hidden = false;
-  seekBar.value = 0; curTimeEl.textContent = '0:00'; durTimeEl.textContent = '0:00';
-  playBtn.disabled = false;
-  audio.src = ep.audio;
-  // Resume where we left off, if any.
-  const resume = resumePos[ep.guid] || 0;
-  if (resume > 5){
-    const seek = () => { try { audio.currentTime = resume; } catch(e){} };
-    audio.addEventListener('loadedmetadata', seek, { once: true });
-  }
-  audio.play().catch(()=>{});
-  refreshActive();
-  updateFullPlayer();
-}
-
-// Persist the current episode's playback position (skip if finished/near end).
-function saveCurrentPos(){
-  if (mode !== 'podcast' || !currentEp) return;
-  const t = audio.currentTime, d = audio.duration || 0;
-  if (t > 5 && (!d || t < d - 10) && !playedEps.has(currentEp.guid)){
-    resumePos[currentEp.guid] = t; saveResume();
-  }
-}
-
 /* ---------- Now playing (current show/track via TuneIn) ---------- */
 let nowPlaying = '';
 let npTimer = null;
@@ -1376,13 +982,13 @@ function startNpPoll(){
   if (!sid){ updateNowPlayingUI(); return; }
   const tick = async () => {
     const t = await fetchNowPlaying(sid);
-    if (mode === 'radio' && current === st){ nowPlaying = t; updateNowPlayingUI(); }
+    if (current === st){ nowPlaying = t; updateNowPlayingUI(); }
   };
   tick();
   npTimer = setInterval(tick, 30000);
 }
 function updateNowPlayingUI(){
-  if (mode === 'radio' && current && !audio.paused) setStatus(nowPlaying || '● Live', true);
+  if (current && !audio.paused) setStatus(nowPlaying || '● Live', true);
   updateFullPlayer();
 }
 
@@ -1392,32 +998,22 @@ const fpCover = document.getElementById('fpCover');
 const fpFallback = document.getElementById('fpFallback');
 const fpName = document.getElementById('fpName');
 const fpTrack = document.getElementById('fpTrack');
-const fpLabel = document.getElementById('fpLabel');
 const fpPlay = document.getElementById('fpPlay');
-const fpSeek = document.getElementById('fpSeek');
-const fpSeekBar = document.getElementById('fpSeekBar');
-const fpCur = document.getElementById('fpCur');
-const fpDur = document.getElementById('fpDur');
 
 function updateFullPlayer(){
-  const isPod = mode === 'podcast';
-  const img = isPod ? (currentEp && currentEp.img) : (current && current.img);
+  const img = current && current.img;
   if (img){ fpCover.style.backgroundImage = `url("${img}")`; fpFallback.style.display = 'none'; }
-  else { fpCover.style.backgroundImage = ''; fpFallback.style.display = ''; fpFallback.textContent = isPod ? '🎙️' : '📻'; }
-  fpName.textContent = (isPod ? (currentEp && currentEp.title) : (current && current.name)) || '—';
-  fpLabel.textContent = isPod ? 'Podcast' : 'Radio';
-  if (isPod){ fpTrack.textContent = currentEp ? [currentEp.date, currentEp.duration].filter(Boolean).join(' · ') : ''; fpSeek.hidden = false; }
-  else { fpTrack.textContent = nowPlaying || (audio.paused ? '' : 'Live'); fpSeek.hidden = true; }
+  else { fpCover.style.backgroundImage = ''; fpFallback.style.display = ''; fpFallback.textContent = '📻'; }
+  fpName.textContent = (current && current.name) || '—';
+  fpTrack.textContent = nowPlaying || (audio.paused ? '' : 'Live');
   fpPlay.textContent = audio.paused ? '▶' : '❚❚';
 }
-function openFullPlayer(){ if (!current && !currentEp) return; updateFullPlayer(); fullPlayer.classList.add('open'); }
+function openFullPlayer(){ if (!current) return; updateFullPlayer(); fullPlayer.classList.add('open'); }
 function closeFullPlayer(){ fullPlayer.classList.remove('open'); }
 document.getElementById('fpDown').addEventListener('click', closeFullPlayer);
 fpPlay.addEventListener('click', () => playBtn.click());
 document.querySelector('.np').addEventListener('click', openFullPlayer);
 npCover.addEventListener('click', openFullPlayer);
-fpSeekBar.addEventListener('input', () => { seeking = true; if (audio.duration) fpCur.textContent = fmtTime(fpSeekBar.value / 1000 * audio.duration); });
-fpSeekBar.addEventListener('change', () => { if (audio.duration) audio.currentTime = fpSeekBar.value / 1000 * audio.duration; seeking = false; });
 // swipe down to close
 (function(){
   let sy = 0, active = false;
@@ -1432,6 +1028,7 @@ fpSeekBar.addEventListener('change', () => { if (audio.duration) audio.currentTi
 const discQuery = document.getElementById('discQuery');
 const discResults = document.getElementById('discResults');
 let discTimer = null, discReq = 0, discLoaded = false;
+const SPINNER = '<div class="spinner-wrap"><div class="spinner"></div></div>';
 function followUrl(res){ return (res.url_resolved || res.url || '').replace(/^http:\/\//i, 'https://'); }
 function isFollowed(res){ const u = followUrl(res); return customStations.some(s => s.url === u); }
 function toggleFollow(res, btn){
@@ -1445,7 +1042,7 @@ function toggleFollow(res, btn){
 }
 function renderDiscover(list){
   discResults.innerHTML = '';
-  if (!list.length){ discResults.innerHTML = '<div class="pod-msg">No stations found</div>'; return; }
+  if (!list.length){ discResults.innerHTML = '<div class="list-msg">No stations found</div>'; return; }
   list.forEach(res => {
     const url = res.url_resolved || res.url; if (!url) return;
     const initials = (res.name || '?').replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'ST';
@@ -1453,9 +1050,13 @@ function renderDiscover(list){
     const followed = isFollowed(res);
     const el = document.createElement('div');
     el.className = 'disc-result';
+    // Same block structure as a radio row: thumb, then .meta with white .name over grey .desc.
     el.innerHTML = `
-      <span class="disc-cover"><span>${initials}</span>${res.favicon && /^https?:\/\//i.test(res.favicon) ? `<img src="${esc(res.favicon)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
-      <span class="disc-meta"><span class="disc-name">${esc(res.name || url)}</span><span class="disc-sub">${esc(sub || 'Radio station')}</span></span>
+      <div class="thumb"><span>${initials}</span>${res.favicon && /^https?:\/\//i.test(res.favicon) ? `<img src="${esc(res.favicon)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div>
+      <div class="meta">
+        <div class="name">${esc(res.name || url)}</div>
+        <div class="desc">${esc(sub || 'Radio station')}</div>
+      </div>
       <button class="disc-follow${followed ? ' following' : ''}" type="button">${followed ? 'Following' : 'Follow'}</button>`;
     el.querySelector('.disc-follow').addEventListener('click', e => { e.stopPropagation(); toggleFollow(res, e.currentTarget); });
     discResults.appendChild(el);
@@ -1468,15 +1069,15 @@ async function rbTop(){
 }
 async function discRun(q){
   const my = ++discReq;
-  discResults.innerHTML = '<div class="pod-msg">Searching…</div>';
+  discResults.innerHTML = SPINNER;
   try { const list = await rbSearch(q); if (my === discReq) renderDiscover(list); }
-  catch(e){ if (my === discReq) discResults.innerHTML = '<div class="pod-msg">Search unavailable right now</div>'; }
+  catch(e){ if (my === discReq) discResults.innerHTML = '<div class="list-msg">Search unavailable right now</div>'; }
 }
 async function discPopular(){
   const my = ++discReq;
-  discResults.innerHTML = '<div class="pod-msg">Loading popular stations…</div>';
+  discResults.innerHTML = SPINNER;
   try { const list = await rbTop(); if (my === discReq) renderDiscover(list); }
-  catch(e){ if (my === discReq) discResults.innerHTML = '<div class="pod-msg">Couldn’t load stations</div>'; }
+  catch(e){ if (my === discReq) discResults.innerHTML = '<div class="list-msg">Couldn’t load stations</div>'; }
 }
 discQuery.addEventListener('input', () => {
   const q = discQuery.value.trim();
@@ -1486,95 +1087,16 @@ discQuery.addEventListener('input', () => {
 });
 
 /* ---------- Backup: export / import ---------- */
-// Everything lives in this browser's localStorage. Back it up so a cleared
-// browser or a new device doesn't wipe your radios, pins, categories & progress.
+// Everything lives in this browser's localStorage. Export/import moves it
+// between browsers manually; logging in (Profile tab) syncs it automatically.
 function collectData(){
   const data = {};
   for (let i = 0; i < localStorage.length; i++){
     const k = localStorage.key(i);
-    if (/^(kugna\.|radio\.)/.test(k)) data[k] = localStorage.getItem(k);
+    if (/^(kugna\.|radio\.)/.test(k) && !SYNC_EXCLUDE.has(k)) data[k] = localStorage.getItem(k);
   }
   return data;
 }
-
-/* ---------- Cloud sync (Supabase) ---------- */
-// No login system — a random "sync code" is the shared secret. The table
-// itself has RLS enabled with zero policies (no direct access at all, even
-// with the public key); the only door in is the sync_pull/sync_push RPC
-// functions, each scoped to exactly the one row matching the code you pass.
-// Anyone who has your code can read/write that row — a sufficiently random
-// code (80 bits here) makes that impractical to guess, but it's not a login.
-const SUPA_URL = 'https://arwuqjgdzrlbcvlzhxvt.supabase.co';
-const SUPA_KEY = 'sb_publishable_txyz7YSodXydsmvRwMzh5Q_m-WhgYt0';
-const SYNC_EXCLUDE = new Set(['kugna.synccode', 'kugna.sync_last']);
-let syncCode = localStorage.getItem('kugna.synccode') || '';
-
-function genSyncCode(){
-  const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no ambiguous chars (0/O, 1/I, etc.)
-  const bytes = crypto.getRandomValues(new Uint8Array(12));
-  let s = ''; for (let i = 0; i < 12; i++) s += alphabet[bytes[i] % alphabet.length];
-  return s.match(/.{1,4}/g).join('-');   // XXXX-XXXX-XXXX
-}
-async function supaRpc(fn, body){
-  const r = await fetch(SUPA_URL + '/rest/v1/rpc/' + fn, {
-    method: 'POST',
-    headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!r.ok) throw new Error('sync ' + fn + ' failed: ' + r.status);
-  const text = await r.text();
-  return text ? JSON.parse(text) : null;
-}
-function syncPayload(){ const d = collectData(); SYNC_EXCLUDE.forEach(k => delete d[k]); return d; }
-
-// Original setItem, captured before we patch it below — used internally so
-// applying pulled data doesn't loop back into triggering another push.
-const _rawSetItem = localStorage.setItem.bind(localStorage);
-
-let pushTimer = null;
-function schedulePush(){
-  if (!syncCode) return;
-  clearTimeout(pushTimer);
-  pushTimer = setTimeout(() => pushSyncNow().catch(() => {}), 1500);
-}
-async function pushSyncNow(){
-  if (!syncCode) return;
-  const ts = await supaRpc('sync_push', { p_code: syncCode, p_data: syncPayload() });
-  _rawSetItem('kugna.sync_last', ts || new Date().toISOString());
-}
-async function pullAndApply(code){
-  const res = await supaRpc('sync_pull', { p_code: code });
-  if (!res || !res.data) return false;
-  Object.keys(res.data).forEach(k => { if (!SYNC_EXCLUDE.has(k)) _rawSetItem(k, res.data[k]); });
-  _rawSetItem('kugna.synccode', code);
-  _rawSetItem('kugna.sync_last', res.updated_at);
-  return true;
-}
-function stopSyncing(){ syncCode = ''; localStorage.removeItem('kugna.synccode'); }
-
-// Auto-push any app-data change to the cloud once sync is on.
-localStorage.setItem = function(k, v){
-  _rawSetItem(k, v);
-  if (syncCode && /^(kugna\.|radio\.)/.test(k) && !SYNC_EXCLUDE.has(k)) schedulePush();
-};
-
-// On load, pull once; if the cloud copy is newer than what we last applied,
-// adopt it and reload (simplest way to get every in-memory var to re-read
-// localStorage consistently).
-(async function checkSyncOnLoad(){
-  if (!syncCode) return;
-  try {
-    const res = await supaRpc('sync_pull', { p_code: syncCode });
-    if (res && res.data){
-      const localTs = localStorage.getItem('kugna.sync_last') || '';
-      if (!localTs || new Date(res.updated_at) > new Date(localTs)){
-        Object.keys(res.data).forEach(k => { if (!SYNC_EXCLUDE.has(k)) _rawSetItem(k, res.data[k]); });
-        _rawSetItem('kugna.sync_last', res.updated_at);
-        location.reload();
-      }
-    }
-  } catch(e){ /* offline or sync unreachable — app still works fully locally */ }
-})();
 function exportData(){
   const payload = { app: 'kugna-fm', version: 1, exported: new Date().toISOString(), data: collectData() };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -1591,7 +1113,7 @@ function importData(file){
     try {
       const parsed = JSON.parse(reader.result);
       const data = (parsed && parsed.data) ? parsed.data : parsed;
-      const keys = Object.keys(data).filter(k => /^(kugna\.|radio\.)/.test(k));
+      const keys = Object.keys(data).filter(k => /^(kugna\.|radio\.)/.test(k) && !SYNC_EXCLUDE.has(k));
       if (!keys.length) throw new Error('empty');
       keys.forEach(k => localStorage.setItem(k, data[k]));
       location.reload();
@@ -1602,150 +1124,185 @@ function importData(file){
 const importFileInput = document.getElementById('importFile');
 importFileInput.addEventListener('change', e => { if (e.target.files[0]) importData(e.target.files[0]); e.target.value = ''; });
 
-function settingsSheet(){
-  openSheet((sheet, close) => {
-    sheet.innerHTML = `
-      <div class="sheet-handle"></div>
-      <div class="sheet-head">
-        <div class="sheet-title">Backup &amp; Sync</div>
-        <div class="sheet-sub">Your radios, pins, categories &amp; podcast progress live only in this browser.</div>
-      </div>
-      <button class="sheet-item" data-a="sync">${syncCode ? 'Sync across devices — On' : 'Sync across devices…'}</button>
-      <button class="sheet-item" data-a="export">Export backup…</button>
-      <button class="sheet-item" data-a="import">Restore from backup…</button>
-      <button class="sheet-cancel" data-a="cancel">Cancel</button>`;
-    sheet.querySelector('[data-a="sync"]').onclick = () => { syncCode ? syncManageSheet() : syncSetupSheet(); };
-    sheet.querySelector('[data-a="export"]').onclick = () => { exportData(); close(); };
-    sheet.querySelector('[data-a="import"]').onclick = () => { close(); importFileInput.click(); };
-    sheet.querySelector('[data-a="cancel"]').onclick = close;
-  });
-}
-document.getElementById('settingsBtn').addEventListener('click', settingsSheet);
+/* ---------- Cloud sync (Supabase Auth) ---------- */
+// Real accounts via Supabase Auth (email + password). Each user's data lives
+// in one row of public.user_data, protected by RLS (auth.uid() = user_id) —
+// only the signed-in user can ever read or write their own row. Once signed
+// in, every local change auto-pushes in the background; no manual step.
+const SUPA_URL = 'https://arwuqjgdzrlbcvlzhxvt.supabase.co';
+const SUPA_KEY = 'sb_publishable_txyz7YSodXydsmvRwMzh5Q_m-WhgYt0';
+const SYNC_EXCLUDE = new Set(['kugna.sync_last']);   // local-only bookkeeping, never synced
+const sb = supabase.createClient(SUPA_URL, SUPA_KEY);
 
-function syncSetupSheet(){
-  openSheet((sheet, close) => {
-    sheet.innerHTML = `
-      <div class="sheet-handle"></div>
-      <div class="sheet-head">
-        <div class="sheet-title">Sync across devices</div>
-        <div class="sheet-sub">Uses a private sync code instead of an account. Anyone with the exact code can read or write that data, so keep it like a password — but it's random enough (80 bits) that no one will guess it.</div>
-      </div>
-      <button class="sheet-item" data-a="new">Create a new sync code</button>
-      <button class="sheet-item" data-a="have">I already have a code</button>
-      <button class="sheet-cancel" data-a="cancel">Cancel</button>`;
-    sheet.querySelector('[data-a="new"]').onclick = () => syncCreateSheet();
-    sheet.querySelector('[data-a="have"]').onclick = () => syncEnterSheet();
-    sheet.querySelector('[data-a="cancel"]').onclick = close;
-  });
-}
+let authUser = null;        // Supabase auth user object, or null when signed out
+let authReady = false;      // true once the initial session check has resolved
+let pushTimer = null;
 
-function syncCreateSheet(){
-  const code = genSyncCode();
-  openSheet((sheet, close) => {
-    sheet.innerHTML = `
-      <div class="sheet-handle"></div>
-      <div class="sheet-head">
-        <div class="sheet-title">Your sync code</div>
-        <div class="sheet-sub">Enter this on your other device (Backup &amp; Sync → Sync across devices → I already have a code). Save it somewhere — there's no recovery if you lose it.</div>
-      </div>
-      <div class="sync-code" id="syncCodeDisplay">${esc(code)}</div>
-      <button class="sheet-item" data-a="copy">Copy code</button>
-      <button class="sheet-item add-confirm" data-a="done">Done — start syncing</button>
-      <button class="sheet-cancel" data-a="cancel">Cancel</button>`;
-    sheet.querySelector('[data-a="copy"]').onclick = async () => {
-      try { await navigator.clipboard.writeText(code); sheet.querySelector('[data-a="copy"]').textContent = 'Copied ✓'; }
-      catch(e){}
-    };
-    sheet.querySelector('[data-a="done"]').onclick = async () => {
-      const btn = sheet.querySelector('[data-a="done"]'); btn.textContent = 'Connecting…'; btn.disabled = true;
-      syncCode = code; _rawSetItem('kugna.synccode', code);
-      try { await pushSyncNow(); } catch(e){}
-      close();
-    };
-    sheet.querySelector('[data-a="cancel"]').onclick = close;
-  });
+// Original setItem, captured before we patch it below — used internally so
+// applying pulled data doesn't loop back into triggering another push.
+const _rawSetItem = localStorage.setItem.bind(localStorage);
+
+function syncPayload(){ return collectData(); }
+
+function schedulePush(){
+  if (!authUser) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => pushSyncNow().catch(() => {}), 1500);
+}
+async function pushSyncNow(){
+  if (!authUser) return;
+  const ts = new Date().toISOString();
+  const { error } = await sb.from('user_data').upsert({ user_id: authUser.id, data: syncPayload(), updated_at: ts });
+  if (!error) _rawSetItem('kugna.sync_last', ts);
+}
+async function pullAndMaybeApply({ forceApply = false } = {}){
+  if (!authUser) return false;
+  const { data: row, error } = await sb.from('user_data').select('data,updated_at').eq('user_id', authUser.id).maybeSingle();
+  if (error || !row) return false;
+  const localTs = localStorage.getItem('kugna.sync_last') || '';
+  if (forceApply || !localTs || new Date(row.updated_at) > new Date(localTs)){
+    Object.keys(row.data || {}).forEach(k => { if (!SYNC_EXCLUDE.has(k)) _rawSetItem(k, row.data[k]); });
+    _rawSetItem('kugna.sync_last', row.updated_at);
+    return true;
+  }
+  return false;
 }
 
-function syncEnterSheet(){
-  openSheet((sheet, close) => {
-    sheet.innerHTML = `
-      <div class="sheet-handle"></div>
-      <div class="sheet-head">
-        <div class="sheet-title">Enter your sync code</div>
-        <div class="sheet-sub">This will replace this device's radios, pins &amp; categories with what's saved under that code.</div>
-      </div>
-      <input class="sheet-input" id="syncCodeInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX">
-      <button class="sheet-item add-confirm" data-a="connect">Connect</button>
-      <button class="sheet-cancel" data-a="cancel">Cancel</button>`;
-    const input = sheet.querySelector('#syncCodeInput');
-    const doConnect = async () => {
-      const code = input.value.trim().toUpperCase();
-      if (!code) return;
-      const btn = sheet.querySelector('[data-a="connect"]'); btn.textContent = 'Connecting…'; btn.disabled = true;
-      try {
-        const ok = await pullAndApply(code);
-        if (ok){ syncCode = code; location.reload(); }
-        else { btn.textContent = 'Connect'; btn.disabled = false; alert('No data found for that code — double-check it, or create a new one instead.'); }
-      } catch(e){ btn.textContent = 'Connect'; btn.disabled = false; alert('Could not reach sync right now. Try again in a moment.'); }
-    };
-    sheet.querySelector('[data-a="connect"]').onclick = doConnect;
-    input.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); doConnect(); } });
-    sheet.querySelector('[data-a="cancel"]').onclick = close;
-    setTimeout(() => input.focus(), 60);
-  });
+// Auto-push any app-data change to the cloud once signed in.
+localStorage.setItem = function(k, v){
+  _rawSetItem(k, v);
+  if (authUser && /^(kugna\.|radio\.)/.test(k) && !SYNC_EXCLUDE.has(k)) schedulePush();
+};
+
+sb.auth.onAuthStateChange(async (event, session) => {
+  authUser = session ? session.user : null;
+  if (event === 'SIGNED_IN'){
+    const applied = await pullAndMaybeApply({});
+    if (applied) location.reload();      // cleanest way to re-read everything from localStorage
+    else await pushSyncNow();            // first login on this device: seed the cloud with local data
+  }
+  if (authReady) renderProfile();
+});
+
+(async function initAuth(){
+  const { data: { session } } = await sb.auth.getSession();
+  authUser = session ? session.user : null;
+  if (authUser) await pullAndMaybeApply({});   // reload only happens via onAuthStateChange on fresh sign-ins
+  authReady = true;
+  renderProfile();
+})();
+
+/* ---------- Profile / Login screen ---------- */
+const profileView = document.getElementById('profileView');
+let authMode = 'login';   // 'login' | 'signup', for the logged-out form
+
+function renderProfile(){
+  if (!authReady){ profileView.innerHTML = ''; return; }
+  if (authUser) renderProfileLoggedIn(); else renderProfileLoggedOut();
 }
 
-function syncManageSheet(){
-  openSheet((sheet, close) => {
-    sheet.innerHTML = `
-      <div class="sheet-handle"></div>
-      <div class="sheet-head">
-        <div class="sheet-title">Syncing is on</div>
-        <div class="sheet-sub">Changes here push automatically. This device's code:</div>
+function renderProfileLoggedIn(){
+  const email = authUser.email || '';
+  const initial = email.charAt(0).toUpperCase() || '?';
+  profileView.innerHTML = `
+    <div class="profile-card">
+      <div class="profile-avatar">${esc(initial)}</div>
+      <div>
+        <div class="profile-email">${esc(email)}</div>
+        <div class="profile-status">● Synced across your devices</div>
       </div>
-      <div class="sync-code">${esc(syncCode)}</div>
-      <button class="sheet-item" data-a="copy">Copy code</button>
-      <button class="sheet-item" data-a="now">Sync now</button>
-      <button class="sheet-item danger" data-a="stop">Stop syncing on this device</button>
-      <button class="sheet-cancel" data-a="cancel">Cancel</button>`;
-    sheet.querySelector('[data-a="copy"]').onclick = async () => {
-      try { await navigator.clipboard.writeText(syncCode); sheet.querySelector('[data-a="copy"]').textContent = 'Copied ✓'; }
-      catch(e){}
-    };
-    sheet.querySelector('[data-a="now"]').onclick = async () => {
-      const btn = sheet.querySelector('[data-a="now"]'); btn.textContent = 'Syncing…';
-      try { await pushSyncNow(); btn.textContent = 'Synced ✓'; } catch(e){ btn.textContent = 'Failed — try again'; }
-    };
-    sheet.querySelector('[data-a="stop"]').onclick = () => { stopSyncing(); close(); };
-    sheet.querySelector('[data-a="cancel"]').onclick = close;
+    </div>
+    <div class="profile-section-title">Data</div>
+    <button class="profile-item" data-a="sync">Sync now</button>
+    <button class="profile-item" data-a="export">Export backup…</button>
+    <button class="profile-item" data-a="import">Restore from backup…</button>
+    <div class="profile-section-title">Account</div>
+    <button class="profile-item danger" data-a="signout">Sign out</button>`;
+  profileView.querySelector('[data-a="sync"]').onclick = async e => {
+    const b = e.currentTarget; b.textContent = 'Syncing…';
+    try { await pushSyncNow(); b.textContent = 'Synced ✓'; } catch(err){ b.textContent = 'Failed — try again'; }
+    setTimeout(() => { b.textContent = 'Sync now'; }, 2000);
+  };
+  profileView.querySelector('[data-a="export"]').onclick = exportData;
+  profileView.querySelector('[data-a="import"]').onclick = () => importFileInput.click();
+  profileView.querySelector('[data-a="signout"]').onclick = async () => { await sb.auth.signOut(); };
+}
+
+function renderProfileLoggedOut(){
+  const isSignup = authMode === 'signup';
+  profileView.innerHTML = `
+    <div class="login-intro">Log in to sync your radios, order, pins and categories automatically across every device — no manual steps.</div>
+    <form class="login-form" id="authForm">
+      <input class="login-input" id="authEmail" type="email" autocomplete="email" placeholder="Email" required>
+      <input class="login-input" id="authPass" type="password" autocomplete="${isSignup ? 'new-password' : 'current-password'}" placeholder="Password" minlength="6" required>
+      <button class="login-submit" type="submit">${isSignup ? 'Create account' : 'Log in'}</button>
+      <div class="login-msg" id="authMsg"></div>
+    </form>
+    <button class="login-toggle" id="authToggle">${isSignup ? 'Already have an account? <strong>Log in</strong>' : "Don't have an account? <strong>Sign up</strong>"}</button>
+    <div class="profile-section-title">Data on this device</div>
+    <button class="profile-item" data-a="export">Export backup…</button>
+    <button class="profile-item" data-a="import">Restore from backup…</button>`;
+  profileView.querySelector('#authToggle').onclick = () => { authMode = isSignup ? 'login' : 'signup'; renderProfile(); };
+  profileView.querySelector('[data-a="export"]').onclick = exportData;
+  profileView.querySelector('[data-a="import"]').onclick = () => importFileInput.click();
+
+  const form = profileView.querySelector('#authForm');
+  const msgEl = profileView.querySelector('#authMsg');
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = profileView.querySelector('#authEmail').value.trim();
+    const password = profileView.querySelector('#authPass').value;
+    const btn = form.querySelector('.login-submit');
+    btn.disabled = true; btn.textContent = isSignup ? 'Creating…' : 'Logging in…';
+    msgEl.textContent = ''; msgEl.className = 'login-msg';
+    try {
+      if (isSignup){
+        const { data, error } = await sb.auth.signUp({ email, password });
+        if (error) throw error;
+        if (!data.session){
+          msgEl.textContent = 'Account created — check your email to confirm it, then come back and log in.';
+          msgEl.className = 'login-msg ok';
+          authMode = 'login';
+          btn.disabled = false; btn.textContent = 'Log in';
+          return;
+        }
+      } else {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+      }
+      // onAuthStateChange handles the rest (pull/push + UI refresh).
+    } catch(err){
+      msgEl.textContent = err.message || 'Something went wrong — try again.';
+      msgEl.className = 'login-msg error';
+      btn.disabled = false; btn.textContent = isSignup ? 'Create account' : 'Log in';
+    }
   });
 }
 
 /* ---------- Bottom nav (sections) ---------- */
 const sectionTitle = document.getElementById('sectionTitle');
 const navRadio = document.getElementById('navRadio');
-const navPodcasts = document.getElementById('navPodcasts');
 const navDiscover = document.getElementById('navDiscover');
+const navProfile = document.getElementById('navProfile');
 function showSection(sec){
   document.getElementById('radioView').hidden = sec !== 'radio';
-  document.getElementById('podcastView').hidden = sec !== 'podcasts';
   document.getElementById('discoverView').hidden = sec !== 'discover';
+  document.getElementById('profileView').hidden = sec !== 'profile';
   navRadio.classList.toggle('active', sec === 'radio');
   navDiscover.classList.toggle('active', sec === 'discover');
-  navPodcasts.classList.toggle('active', sec === 'podcasts');
+  navProfile.classList.toggle('active', sec === 'profile');
   document.getElementById('addBtn').hidden = sec !== 'radio';
-  sectionTitle.textContent = sec === 'podcasts' ? 'Podcasts' : sec === 'discover' ? 'Discover' : 'Radios';
+  sectionTitle.textContent = sec === 'discover' ? 'Discover' : sec === 'profile' ? 'Profile' : 'Radios';
   localStorage.setItem('kugna.tab', sec);
-  if (sec === 'podcasts'){ renderPodcastList(); showPodcastList(); }
   if (sec === 'discover' && !discLoaded){ discLoaded = true; discPopular(); }
+  if (sec === 'profile') renderProfile();
 }
 navRadio.addEventListener('click', () => showSection('radio'));
 navDiscover.addEventListener('click', () => showSection('discover'));
-navPodcasts.addEventListener('click', () => showSection('podcasts'));
+navProfile.addEventListener('click', () => showSection('profile'));
 
 const savedTab = localStorage.getItem('kugna.tab');
-if (savedTab === 'discover') showSection('discover');
-// Podcasts tab hidden for now — even if a previous visit left it selected, land on Radios.
+if (savedTab === 'discover' || savedTab === 'profile') showSection(savedTab);
 
 /* ---------- Lock zoom (app-like fixed UI) ---------- */
 // iOS Safari ignores user-scalable=no, so block the pinch gesture directly.
