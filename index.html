@@ -454,46 +454,46 @@ const PROXIES = [
 const STATIONS = [
   { id:"radio24", name:"Radio 24", desc:"News & talk — Il Sole 24 Ore", emoji:"24",
     url:"https://ilsole24ore-radio.akamaized.net/hls/live/2035301/radio24/playlist-64000.m3u8", type:"hls",
-    img:"https://cdn-profiles.tunein.com/s26090/images/logoq.png" },
+    img:"https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/fc/01/c4/fc01c452-4551-c2d1-b9b8-e465f706c3a6/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/800x800bb.jpg" },
   { id:"deejay", name:"Radio Deejay", desc:"Deejay 4 Italy", emoji:"DJ",
     url:"https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiodeejay/radiodeejay/master_ma.m3u8", type:"hls",
-    img:"https://cdn-profiles.tunein.com/s1216/images/logoq.png" },
+    img:"covers/cover-deejay.jpg" },
   { id:"smoothjazz247", name:"Smooth Jazz 24/7", desc:"Smooth jazz around the clock", emoji:"SJ",
     url:"https://jking.cdnstream1.com/b75154_128mp3", type:"native",
-    img:"https://cdn-profiles.tunein.com/s297918/images/logoq.jpg" },
+    img:"covers/cover-smoothjazz247.jpg" },
   { id:"smoothjazzfl", name:"Smooth Jazz Florida", desc:"Smooth jazz from Florida", emoji:"FL",
     url:"https://server.webnetradio.net/proxy/wsjf?mp=/1", type:"native",
-    img:"https://cdn-radiotime-logos.tunein.com/s206902q.png" },
+    img:"covers/cover-smoothjazzfl.jpg" },
   { id:"smoothjazzpl", name:"SmoothJazz.com.pl", desc:"The European home of smooth jazz", emoji:"PL",
     url:"https://bcast.vigormultimedia.com:48888/sjcompl320mp3", type:"native",
-    img:"https://cdn-profiles.tunein.com/s106565/images/logoq.jpg" },
+    img:"covers/cover-smoothjazzpl.jpg" },
   { id:"bluemarlin", name:"Blue Marlin Ibiza Radio", desc:"The Blue Marlin Ibiza experience 24/7", emoji:"BM",
     url:"https://stream.radiojar.com/u7gk5agata3vv", type:"native",
-    img:"https://cdn-profiles.tunein.com/s140897/images/logoq.jpg" },
+    img:"covers/cover-bluemarlin.jpg" },
   { id:"nts1", name:"NTS Radio 1", desc:"Live radio from the world's best DJs", emoji:"N1",
     url:"https://stream-relay-geo.ntslive.net/stream", type:"native",
-    img:"https://cdn-profiles.tunein.com/s150238/images/logoq.jpg" },
+    img:"covers/cover-nts1.jpg" },
   { id:"nts2", name:"NTS Radio 2", desc:"Live radio from the world's best DJs", emoji:"N2",
     url:"https://stream-relay-geo.ntslive.net/stream2", type:"native",
-    img:"https://cdn-profiles.tunein.com/s286827/images/logoq.jpg" },
+    img:"covers/cover-nts2.jpg" },
   { id:"ntspoolside", name:"NTS Poolside", desc:"Balearic, boogie & sophisti-pop", emoji:"NP",
     url:"https://stream-mixtape-geo.ntslive.net/mixtape4", type:"native",
-    img:"https://cdn-profiles.tunein.com/s309373/images/logoq.jpg" },
+    img:"covers/cover-ntspoolside.jpg" },
   { id:"ibizasonica", name:"Ibiza Sonica Radio", desc:"Cultura de radio — 92.4 Ibiza", emoji:"IS",
     url:"https://ibizasonica.streaming-pro.com:8000/ibizasonica", type:"native",
-    img:"https://cdn-radiotime-logos.tunein.com/s78109q.png" },
+    img:"https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e2/bc/3c/e2bc3cb3-224c-caef-f01f-8d079e2d2b2b/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/800x800bb.jpg" },
   { id:"somaagent", name:"SomaFM: Secret Agent", desc:"Soundtrack for your mysterious life", emoji:"SA",
     url:"https://ice1.somafm.com/secretagent-128-mp3", type:"native",
-    img:"https://cdn-profiles.tunein.com/s2593/images/logoq.jpg" },
+    img:"covers/cover-somaagent.jpg" },
   { id:"somagroove", name:"SomaFM: Groove Salad", desc:"Ambient / downtempo beats & grooves", emoji:"GS",
     url:"https://ice1.somafm.com/groovesalad-128-mp3", type:"native",
-    img:"https://cdn-profiles.tunein.com/s2591/images/logoq.png" },
+    img:"covers/cover-somagroove.jpg" },
   { id:"lifegate", name:"LifeGate Radio", desc:"Lombardy — 105.3 FM", emoji:"LG",
     url:"https://router.xdevel.com/audio0s975809-345/stream/icecast.audio", type:"native",
-    img:"https://cdn-profiles.tunein.com/s8868/images/logoq.jpg" },
+    img:"covers/cover-lifegate.jpg" },
   { id:"smoothgrooving", name:"Smooth Grooving FM", desc:"Soft Soul, Smooth Jazz 24/7 from London", emoji:"SG",
     url:"https://sgr.lucasmultimedia.com/stream.mp3", type:"native", tag:"UK Only",
-    img:"https://cdn-radiotime-logos.tunein.com/s137889q.png" },
+    img:"covers/cover-smoothgrooving.jpg" },
 ];
 
 const audio = document.getElementById('audio');
@@ -528,7 +528,14 @@ const DEFAULT_CATS = {
 };
 const catOverrides = JSON.parse(localStorage.getItem('kugna.cats') || '{}');
 const deletedIds = new Set(JSON.parse(localStorage.getItem('kugna.deleted') || '[]'));
-let customStations = JSON.parse(localStorage.getItem('kugna.custom') || '[]');
+// Nothing from TuneIn: not its streams, not its logos.
+const FROM_TUNEIN = /tunein\.com|radiotime\.com/i;
+function noTuneIn(list){
+  return list.filter(r => !FROM_TUNEIN.test(r.url_resolved || r.url || ''))
+             .map(r => FROM_TUNEIN.test(r.favicon || '') ? { ...r, favicon: '' } : r);
+}
+let customStations = JSON.parse(localStorage.getItem('kugna.custom') || '[]')
+  .map(st => FROM_TUNEIN.test(st.img || '') ? { ...st, img: '' } : st);
 const pinnedIds = new Set(JSON.parse(localStorage.getItem('kugna.pinned') || '[]'));
 let stationOrder = JSON.parse(localStorage.getItem('kugna.order') || '[]');   // manual drag order (ids)
 let activeCat = 'All';
@@ -556,8 +563,6 @@ function togglePin(st){
   savePinned();
   renderPills(); buildStations();
 }
-// TuneIn station id (sXXXXX) parsed from the logo URL, for now-playing metadata.
-function sidOf(st){ const m = st.img && String(st.img).match(/(s\d{3,})/); return m ? m[1] : ''; }
 function allCategories(){
   const out = [];
   liveStations().forEach(st => { const c = catOf(st); if (!out.includes(c)) out.push(c); });
@@ -663,7 +668,7 @@ async function rbSearch(query){
       const r = await fetch(p(api));
       if (!r.ok) continue;
       const j = await r.json();
-      if (Array.isArray(j)) return j;
+      if (Array.isArray(j)) return noTuneIn(j);
     } catch(e){}
   }
   throw new Error('search failed');
@@ -910,7 +915,6 @@ function selectStation(st){
     setStatus('Geo-restricted — unavailable');
     playBtn.disabled = true;
     audio.pause();
-    stopNpPoll();
     refreshActive();
     updateFullPlayer();
     return;
@@ -928,7 +932,7 @@ function selectStation(st){
   loaded = true;
   playBtn.disabled = false;
   refreshActive();
-  startNpPoll();       // fetch the current show/track
+  updateNowPlayingUI();
   updateFullPlayer();
   localStorage.setItem('radio.last', st.id);
 }
@@ -941,7 +945,7 @@ playBtn.addEventListener('click', () => {
 
 audio.addEventListener('playing', () => {
   playBtn.textContent='❚❚';
-  setStatus(nowPlaying || '● Live', true);
+  setStatus('● Live', true);
   refreshActive();
   updateFullPlayer();
 });
@@ -975,32 +979,9 @@ if (last){
   refreshActive();
 }
 
-/* ---------- Now playing (current show/track via TuneIn) ---------- */
-let nowPlaying = '';
-let npTimer = null;
-async function fetchNowPlaying(sid){
-  try {
-    const r = await fetch(PROXIES[0]('https://opml.radiotime.com/Describe.ashx?id=' + sid + '&c=nowplaying&render=json'));
-    const j = JSON.parse(await r.text());
-    const b = j && j.body;          // body[0] = station, body[1] = current track/show
-    if (Array.isArray(b) && b[1] && b[1].text) return b[1].text.trim();
-  } catch(e){}
-  return '';
-}
-function stopNpPoll(){ if (npTimer){ clearInterval(npTimer); npTimer = null; } nowPlaying = ''; }
-function startNpPoll(){
-  stopNpPoll();
-  const st = current, sid = st ? sidOf(st) : '';
-  if (!sid){ updateNowPlayingUI(); return; }
-  const tick = async () => {
-    const t = await fetchNowPlaying(sid);
-    if (current === st){ nowPlaying = t; updateNowPlayingUI(); }
-  };
-  tick();
-  npTimer = setInterval(tick, 30000);
-}
+/* ---------- Now playing ---------- */
 function updateNowPlayingUI(){
-  if (current && !audio.paused) setStatus(nowPlaying || '● Live', true);
+  if (current && !audio.paused) setStatus('● Live', true);
   updateFullPlayer();
 }
 
@@ -1039,7 +1020,7 @@ function updateFullPlayer(){
   if (img){ fpCover.style.backgroundImage = `url("${img}")`; fpFallback.style.display = 'none'; }
   else { fpCover.style.backgroundImage = ''; fpFallback.style.display = ''; }
   fpName.textContent = (current && current.name) || '—';
-  fpTrack.textContent = nowPlaying || (audio.paused ? '' : 'Live');
+  fpTrack.textContent = audio.paused ? '' : 'Live';
   fpPlay.textContent = audio.paused ? '▶' : '❚❚';
   const followed = isInMyList(current);
   fpHeart.innerHTML = followed ? HEART_FILLED : HEART_OUTLINE;
@@ -1130,17 +1111,17 @@ function renderDiscover(list){
 }
 async function rbTop(){
   const api = 'https://de1.api.radio-browser.info/json/stations/topvote?limit=30&hidebroken=true';
-  for (const p of PROXIES){ try { const r = await fetch(p(api)); if (r.ok){ const j = await r.json(); if (Array.isArray(j)) return j; } } catch(e){} }
+  for (const p of PROXIES){ try { const r = await fetch(p(api)); if (r.ok){ const j = await r.json(); if (Array.isArray(j)) return noTuneIn(j); } } catch(e){} }
   throw new Error('top failed');
 }
 async function rbByTag(tag){
   const api = 'https://de1.api.radio-browser.info/json/stations/bytag/' + encodeURIComponent(tag) + '?limit=30&hidebroken=true&order=votes&reverse=true';
-  for (const p of PROXIES){ try { const r = await fetch(p(api)); if (r.ok){ const j = await r.json(); if (Array.isArray(j)) return j; } } catch(e){} }
+  for (const p of PROXIES){ try { const r = await fetch(p(api)); if (r.ok){ const j = await r.json(); if (Array.isArray(j)) return noTuneIn(j); } } catch(e){} }
   throw new Error('tag failed');
 }
 async function rbByCountry(country){
   const api = 'https://de1.api.radio-browser.info/json/stations/bycountry/' + encodeURIComponent(country) + '?limit=30&hidebroken=true&order=votes&reverse=true';
-  for (const p of PROXIES){ try { const r = await fetch(p(api)); if (r.ok){ const j = await r.json(); if (Array.isArray(j)) return j; } } catch(e){} }
+  for (const p of PROXIES){ try { const r = await fetch(p(api)); if (r.ok){ const j = await r.json(); if (Array.isArray(j)) return noTuneIn(j); } } catch(e){} }
   throw new Error('country failed');
 }
 async function rbCountries(){
